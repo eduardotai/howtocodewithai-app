@@ -3,7 +3,11 @@ import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import appCss from "../styles.css?url";
 
-const APP_NAME = "AI Coding Hub";
+const APP_NAME = "howtocodewithai.app";
+
+// Material Symbols is subset to the icons the site uses: add a name here when you use a new icon (list must stay alphabetical).
+const ICONS =
+  "account_tree,arrow_back,arrow_forward,article,autorenew,cancel,check,check_circle,close,content_copy,description,eco,forum,groups,lightbulb,menu_book,mic,north_east,podcasts,route,save,science,search,shield,smart_toy,spa,terminal,view_agenda";
 
 export const Route = createRootRoute({
   head: () => ({
@@ -14,9 +18,9 @@ export const Route = createRootRoute({
       {
         name: "description",
         content:
-          "Hub de práticas de coding com IA: resumos estruturados, fluxos, o que fazer e o que evitar.",
+          "O melhor sobre codar com IA, destilado em sínteses práticas: podcasts, artigos, papers, livros, skills e prompts.",
       },
-      { name: "theme-color", content: "#f3efe6" },
+      { name: "theme-color", content: "#FBF9F6" },
     ],
     links: [
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
@@ -25,7 +29,11 @@ export const Route = createRootRoute({
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=Commissioner:wght@400;500;600&family=Spline+Sans+Mono:wght@400;500&display=swap",
+      },
+      {
+        rel: "stylesheet",
+        href: `https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@400,0&icon_names=${ICONS}&display=block`,
       },
       { rel: "manifest", href: "/__grok/manifest.webmanifest" },
       { rel: "apple-touch-icon", href: "/__grok/icon-180.png" },
@@ -36,7 +44,7 @@ export const Route = createRootRoute({
       <head>
         <HeadContent />
       </head>
-      <body>
+      <body className="bg-light-surface text-light-on-surface font-body antialiased selection:bg-light-secondary-container selection:text-light-on-secondary-container">
         <PreviewHostBridge />
         <AuthProvider>
           <Outlet />

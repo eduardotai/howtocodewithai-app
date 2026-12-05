@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
-import { Shell } from "@/components/shell";
-import { getEntry } from "@/lib/entries";
+import { useState } from "react";
+import { Icon, Shell, copyText, useFlash, type CmdConfig } from "@/components/shell";
+import { getEntry, type Entry } from "@/lib/entries";
 
 export const Route = createFileRoute("/entries/$slug")({
   loader: ({ params }) => {
@@ -9,130 +9,288 @@ export const Route = createFileRoute("/entries/$slug")({
     if (!entry) throw notFound();
     return entry;
   },
+  head: ({ loaderData }) => ({ meta: loaderData ? [{ title: `${loaderData.title} — howtocodewithai.app` }] : [] }),
   notFoundComponent: NotFoundEntry,
   component: EntryPage,
 });
 
-function EntryPage() {
-  const entry = Route.useLoaderData();
+const ENTRY_CMD: CmdConfig = {
+  placeholder: "Buscar seções, skills ou entradas...",
+  heading: "NESTA ENTRADA",
+  links: [
+    { label: "O Loop: Grill with Docs → Retro", meta: "6 etapas", accent: true, hash: "loop" },
+    { label: "Matriz Faça e Não faça", meta: "Regras", hash: "faca-nao-faca" },
+    { label: "Skills: grill-with-docs, to-spec, retro", meta: "Skills", hash: "skills" },
+  ],
+};
 
+const STAGE_ICON = { Perene: "eco", "Em Cultivo": "spa", Semente: "lightbulb" } as const;
+
+function toc(entry: Entry) {
+  return [
+    entry.steps && { id: "loop", label: `O Loop (${entry.steps.length} etapas)` },
+    entry.dos && { id: "faca-nao-faca", label: "Faça e Não faça" },
+    entry.findings && { id: "achados", label: "Achados principais" },
+    entry.skills && { id: "skills", label: "Skills do repositório" },
+    entry.books && { id: "livros", label: "Livros recomendados" },
+  ].filter((item): item is { id: string; label: string } => Boolean(item));
+}
+
+function SectionHeading({ kicker, title }: { kicker: string; title: string }) {
   return (
-    <Shell>
-      <article className="mx-auto max-w-3xl px-5 py-10 sm:px-8 sm:py-14">
-        <Link to="/" className="inline-flex items-center gap-2 text-sm text-muted hover:text-ink">
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          Todas as entradas
-        </Link>
-
-        <p className="mt-8 text-sm font-medium text-sage">{entry.source}</p>
-        <h1 className="mt-2 font-serif text-4xl leading-tight font-medium tracking-tight sm:text-5xl">
-          {entry.title}
-        </h1>
-
-        {entry.status === "soon" ? (
-          <p className="mt-6 font-serif text-xl leading-relaxed text-muted">{entry.excerpt}</p>
-        ) : (
-          <>
-            <p className="mt-6 font-serif text-xl leading-relaxed text-ink">{entry.lead}</p>
-            {entry.quote ? (
-              <blockquote className="mt-8 border-l-4 border-sage bg-surface px-5 py-4 font-serif text-lg leading-relaxed text-ink">
-                {entry.quote}
-              </blockquote>
-            ) : null}
-
-            {entry.steps ? (
-              <section className="mt-12">
-                <h2 className="text-sm font-semibold tracking-wide text-sage uppercase">O loop</h2>
-                <ol className="mt-4 space-y-3">
-                  {entry.steps.map((step, index) => (
-                    <li
-                      key={step.title}
-                      className="flex gap-4 rounded-2xl border border-line bg-surface p-4 sm:p-5"
-                    >
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sage text-sm font-semibold text-surface">
-                        {index + 1}
-                      </span>
-                      <div>
-                        <h3 className="font-semibold">{step.title}</h3>
-                        <p className="mt-1 font-serif text-lg leading-relaxed text-ink">{step.body}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-                {entry.smallNote ? (
-                  <p className="mt-4 text-sm text-muted">{entry.smallNote}</p>
-                ) : null}
-              </section>
-            ) : null}
-
-            {entry.dos && entry.donts ? (
-              <section className="mt-12 grid gap-4 sm:grid-cols-2">
-                <ListCard title="Faça" items={entry.dos} />
-                <ListCard title="Não faça" items={entry.donts} />
-              </section>
-            ) : null}
-
-            {entry.findings ? (
-              <section className="mt-12">
-                <h2 className="text-sm font-semibold tracking-wide text-sage uppercase">
-                  Achados
-                </h2>
-                <ul className="mt-4 space-y-3 font-serif text-lg leading-relaxed">
-                  {entry.findings.map((item) => (
-                    <li key={item} className="border-t border-line pt-3">
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
-
-            {entry.tips?.map((group) => (
-              <section key={group.heading} className="mt-10">
-                <h2 className="text-sm font-semibold tracking-wide text-sage uppercase">
-                  {group.heading}
-                </h2>
-                <ul className="mt-3 flex flex-wrap gap-2">
-                  {group.items.map((item) => (
-                    <li
-                      key={item}
-                      className="rounded-full border border-line bg-surface px-3 py-1 text-sm"
-                    >
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
-          </>
-        )}
-      </article>
-    </Shell>
+    <div className="flex flex-col gap-gutter-xs">
+      <span className="font-mono text-label-sm text-light-secondary uppercase tracking-wider">{kicker}</span>
+      <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface">{title}</h2>
+    </div>
   );
 }
 
-function ListCard({ title, items }: { title: string; items: string[] }) {
+function EntryPage() {
+  const entry = Route.useLoaderData();
+  const sections = toc(entry);
+  const [activeToc, setActiveToc] = useState(sections[0]?.id);
+  const [copied, flashCopied] = useFlash(1800);
+
   return (
-    <div className="rounded-2xl border border-line bg-surface p-5">
-      <h2 className="font-semibold">{title}</h2>
-      <ul className="mt-3 space-y-2 font-serif text-lg leading-relaxed">
-        {items.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
-    </div>
+    <Shell active="sinteses" cmd={entry.steps ? ENTRY_CMD : undefined} footerBordered>
+      <div className="max-w-[1200px] mx-auto px-gutter-md md:px-gutter-lg py-gutter-xl md:py-section grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+        <aside className="lg:col-span-3 lg:sticky lg:top-24 flex flex-col gap-gutter-lg">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change"
+          >
+            <Icon name="arrow_back" className="text-title-md" />
+            <span>Todas as sínteses</span>
+          </Link>
+
+          {sections.length > 0 ? (
+            <nav
+              aria-label="Índice da síntese"
+              className="bg-light-surface-container-low border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm"
+            >
+              <span className="font-mono text-label-sm text-light-on-surface-variant uppercase tracking-wider">Nesta síntese</span>
+              <ul className="flex flex-col gap-gutter-xs">
+                {sections.map((item) => (
+                  <li key={item.id}>
+                    <a
+                      href={`#${item.id}`}
+                      onClick={() => setActiveToc(item.id)}
+                      className={
+                        item.id === activeToc
+                          ? "block px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-lg transition-colors duration-state-change"
+                          : "block px-gutter-sm py-gutter-xs rounded text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container font-label text-label-lg transition-colors duration-state-change"
+                      }
+                    >
+                      {item.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ) : null}
+
+          <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+            <div className="flex items-center justify-between gap-gutter-xs">
+              <span className="font-mono text-label-sm text-light-on-surface-variant">ESTÁGIO</span>
+              <span className="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-label-sm">
+                <Icon name={STAGE_ICON[entry.stage ?? "Semente"]} className="text-label-lg" />
+                {entry.stage ?? "Semente"}
+              </span>
+            </div>
+            <div className="pt-gutter-xs border-t border-light-outline-variant flex flex-col gap-gutter-xs">
+              <span className="font-mono text-label-sm text-light-on-surface-variant">FONTE ORIGINAL</span>
+              <span className="font-mono text-label-sm text-light-on-surface">{entry.origin ?? entry.source}</span>
+            </div>
+            {entry.facts?.map((fact) => (
+              <div
+                key={fact.label}
+                className="pt-gutter-xs border-t border-light-outline-variant flex items-center justify-between gap-gutter-xs"
+              >
+                <span className="font-mono text-label-sm text-light-on-surface-variant">{fact.label}</span>
+                <span className="font-mono text-label-sm text-light-on-surface tabular-nums">{fact.value}</span>
+              </div>
+            ))}
+          </div>
+        </aside>
+
+        <article className="lg:col-span-9 flex flex-col gap-gutter-xl">
+          <header className="flex flex-col gap-gutter-md pb-gutter-xl border-b border-light-outline-variant">
+            <div className="flex flex-wrap items-center gap-gutter-sm">
+              <span className="font-mono text-label-sm text-light-secondary uppercase tracking-wider">
+                {entry.kicker ?? (entry.status === "soon" ? "Em breve" : "Síntese")}
+              </span>
+              <span className="text-light-outline-variant" aria-hidden="true">
+                ·
+              </span>
+              <span className="font-mono text-label-sm text-light-on-surface-variant">{entry.source}</span>
+            </div>
+
+            <h1 className="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface text-balance">{entry.title}</h1>
+
+            <p className="font-body text-body-lg text-light-on-surface-variant max-w-prose text-pretty">{entry.lead ?? entry.excerpt}</p>
+
+            {entry.quote ? (
+              <blockquote className="my-gutter-sm py-gutter-lg border-y border-light-outline-variant">
+                <p className="font-headline italic text-headline-md text-light-on-surface text-pretty max-w-prose">“{entry.quote}”</p>
+              </blockquote>
+            ) : null}
+          </header>
+
+          {entry.steps ? (
+            <section id="loop" className="flex flex-col gap-gutter-lg pb-gutter-xl border-b border-light-outline-variant">
+              <SectionHeading kicker="Fluxo de Trabalho" title="O Loop" />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md items-stretch">
+                {entry.steps.map((step, index) => (
+                  <div
+                    key={step.title}
+                    className="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm"
+                  >
+                    <div className="flex items-center justify-between gap-gutter-sm">
+                      <span className="font-mono text-label-sm text-light-secondary">ETAPA {index + 1}</span>
+                      <Icon name={step.icon} className="text-title-md text-light-on-surface-variant" />
+                    </div>
+                    <h3 className="font-headline text-headline-md text-light-on-surface">{step.title}</h3>
+                    <p className="font-body text-body-md text-light-on-surface-variant text-pretty">{step.body}</p>
+                  </div>
+                ))}
+              </div>
+
+              {entry.rules ? (
+                <div className="bg-light-surface-container-low border border-light-outline-variant rounded-md p-gutter-lg flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+                  <div className="flex items-start gap-gutter-sm">
+                    <Icon name="route" className="text-title-lg text-light-primary shrink-0" />
+                    <p className="font-body text-body-md text-light-on-surface text-pretty">
+                      {entry.rules.map((rule) => (
+                        <span key={rule.label}>
+                          <strong>{rule.label}</strong> {rule.text}{" "}
+                        </span>
+                      ))}
+                    </p>
+                  </div>
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+
+          {entry.dos && entry.donts ? (
+            <section id="faca-nao-faca" className="flex flex-col gap-gutter-lg pb-gutter-xl border-b border-light-outline-variant">
+              <SectionHeading kicker="Disciplina de Engenharia" title="Faça e Não faça" />
+              <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-light-outline-variant">
+                <div className="p-gutter-lg flex flex-col gap-gutter-md">
+                  <div className="flex items-center gap-gutter-xs pb-gutter-sm border-b border-light-outline-variant">
+                    <Icon name="check_circle" className="text-title-md text-light-primary" />
+                    <h3 className="font-title text-title-lg text-light-primary">Faça</h3>
+                  </div>
+                  <ul className="flex flex-col gap-gutter-sm font-body text-body-md text-light-on-surface">
+                    {entry.dos.map((item) => (
+                      <li key={item} className="flex items-start gap-gutter-sm">
+                        <Icon name="check" className="text-label-lg text-light-primary mt-1 shrink-0" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="p-gutter-lg flex flex-col gap-gutter-md bg-light-surface-container-low">
+                  <div className="flex items-center gap-gutter-xs pb-gutter-sm border-b border-light-outline-variant">
+                    <Icon name="cancel" className="text-title-md text-light-error" />
+                    <h3 className="font-title text-title-lg text-light-error">Não faça</h3>
+                  </div>
+                  <ul className="flex flex-col gap-gutter-sm font-body text-body-md text-light-on-surface-variant">
+                    {entry.donts.map((item) => (
+                      <li key={item} className="flex items-start gap-gutter-sm">
+                        <Icon name="close" className="text-label-lg text-light-error mt-1 shrink-0" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </section>
+          ) : null}
+
+          {entry.findings ? (
+            <section id="achados" className="flex flex-col gap-gutter-lg pb-gutter-xl border-b border-light-outline-variant">
+              <SectionHeading kicker="Notas de Campo" title="Achados" />
+              <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md divide-y divide-light-outline-variant">
+                {entry.findings.map((item) => (
+                  <div key={item.label} className="p-gutter-md md:p-gutter-lg flex items-start gap-gutter-md">
+                    <span className="font-mono text-label-sm text-light-secondary mt-1 shrink-0 tabular-nums">{item.label}</span>
+                    <p className="font-body text-body-md text-light-on-surface text-pretty">{item.text}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {entry.skills || entry.books ? (
+            <section className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg items-start">
+              {entry.skills ? (
+                <div
+                  id="skills"
+                  className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
+                >
+                  <div className="flex items-center justify-between gap-gutter-sm">
+                    <h2 className="font-headline text-headline-md text-light-on-surface">Skills</h2>
+                    <span className="font-mono text-label-sm text-light-secondary" aria-live="polite">
+                      {copied ? `Copiado: /${copied}` : "Clique para copiar"}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-gutter-sm">
+                    {entry.skills.map((skill) => (
+                      <button
+                        key={skill}
+                        type="button"
+                        onClick={() => {
+                          copyText(`/${skill}`);
+                          flashCopied(skill);
+                        }}
+                        className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low text-light-on-surface border border-light-outline-variant hover:border-light-primary transition-colors duration-state-change"
+                      >
+                        <span className="font-mono text-label-sm">{skill}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {entry.books ? (
+                <div
+                  id="livros"
+                  className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
+                >
+                  <h2 className="font-headline text-headline-md text-light-on-surface">Livros</h2>
+                  <ul className="divide-y divide-light-outline-variant">
+                    {entry.books.map((book) => (
+                      <li key={book.title} className="py-gutter-sm first:pt-0 last:pb-0 flex flex-col gap-gutter-xs">
+                        <span className="font-title text-title-md text-light-on-surface">{book.title}</span>
+                        <span className="font-mono text-label-sm text-light-on-surface-variant">{book.author}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+        </article>
+      </div>
+    </Shell>
   );
 }
 
 function NotFoundEntry() {
   return (
-    <Shell>
-      <main className="mx-auto max-w-xl px-5 py-20 text-center">
-        <h1 className="text-2xl font-semibold">Entrada não encontrada</h1>
-        <Link to="/" className="mt-4 inline-block text-sage">
-          Voltar ao hub
+    <Shell active="sinteses">
+      <div className="max-w-[1200px] mx-auto px-gutter-md md:px-gutter-lg py-section flex flex-col items-start gap-gutter-md">
+        <span className="font-mono text-label-sm text-light-secondary uppercase tracking-wider">404</span>
+        <h1 className="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface">Síntese não encontrada</h1>
+        <Link
+          to="/"
+          className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-primary hover:text-light-secondary transition-colors duration-state-change"
+        >
+          <Icon name="arrow_back" className="text-title-md" />
+          <span>Voltar ao hub</span>
         </Link>
-      </main>
+      </div>
     </Shell>
   );
 }

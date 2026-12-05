@@ -1,22 +1,272 @@
-import type { ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Link, type LinkProps } from "@tanstack/react-router";
 
-export function Shell({ children }: { children: ReactNode }) {
+export function Icon({ name, className = "" }: { name: string; className?: string }) {
   return (
-    <div className="min-h-screen bg-paper text-ink">
-      <header className="border-b border-line bg-surface">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
-          <Link to="/" className="text-lg font-semibold tracking-tight">
-            AI Coding Hub
+    <span className={`material-symbols-outlined ${className}`} aria-hidden="true">
+      {name}
+    </span>
+  );
+}
+
+/** Swaps a label for `done` for a moment (the "Copiado!" / "Inscrito ✓" feedback in the design). */
+export function useFlash(ms = 1600) {
+  const [flashed, setFlashed] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return [
+    flashed,
+    (value: string) => {
+      setFlashed(value);
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => setFlashed(null), ms);
+    },
+  ] as const;
+}
+
+export function copyText(text: string) {
+  navigator.clipboard?.writeText(text).catch(() => {});
+}
+
+export function Logo() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="text-light-primary shrink-0">
+      <rect x="2" y="2" width="20" height="20" rx="4" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M8 9L11 12L8 15" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M13 15H16" stroke="#A23E18" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export type NavKey = "sinteses" | "fontes" | "skills" | "jardim";
+
+const NAV: { key: NavKey; label: string; to: LinkProps["to"] }[] = [
+  { key: "sinteses", label: "Sínteses", to: "/" },
+  { key: "fontes", label: "Fontes", to: "/fontes" },
+  { key: "skills", label: "Skills", to: "/skills" },
+  { key: "jardim", label: "Jardim Digital", to: "/jardim" },
+];
+
+export type CmdLink = {
+  label: string;
+  meta: string;
+  accent?: boolean;
+  to?: LinkProps["to"];
+  params?: Record<string, string>;
+  hash?: string;
+};
+
+export type CmdConfig = { placeholder: string; heading: string; links: CmdLink[] };
+
+const cmdLinkClass =
+  "cmd-link flex items-center justify-between px-gutter-sm py-gutter-xs rounded hover:bg-light-surface-container-low text-light-on-surface font-body text-body-md";
+
+function CommandModal({ config, open, onClose }: { config: CmdConfig; open: boolean; onClose: () => void }) {
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLowerCase();
+  const links = config.links.filter((link) => link.label.toLowerCase().includes(needle));
+
+  if (!open) return null;
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-light-scrim/40 flex items-start justify-center pt-24 px-gutter-md"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cmd-title"
+      onClick={(event) => event.target === event.currentTarget && onClose()}
+    >
+      <div className="w-full max-w-lg bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+        <div className="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm border-b border-light-outline-variant">
+          <Icon name="search" className="text-title-md text-light-on-surface-variant" />
+          <input
+            autoFocus
+            type="text"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={config.placeholder}
+            className="w-full bg-transparent border-0 focus:ring-0 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant"
+          />
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fechar busca"
+            className="font-mono text-label-sm px-gutter-xs py-0.5 rounded-sm bg-light-surface-container text-light-on-surface-variant border border-light-outline-variant"
+          >
+            ESC
+          </button>
+        </div>
+        <div id="cmd-title" className="p-gutter-md flex flex-col gap-gutter-xs">
+          <span className="font-mono text-label-sm text-light-on-surface-variant">{config.heading}</span>
+          {links.map((link) => {
+            const content = (
+              <>
+                <span>{link.label}</span>
+                <span className={`font-mono text-label-sm ${link.accent ? "text-light-secondary" : "text-light-on-surface-variant"}`}>
+                  {link.meta}
+                </span>
+              </>
+            );
+            return link.to ? (
+              <Link key={link.label} to={link.to} params={link.params} hash={link.hash} onClick={onClose} className={cmdLinkClass}>
+                {content}
+              </Link>
+            ) : (
+              <a key={link.label} href={`#${link.hash}`} onClick={onClose} className={cmdLinkClass}>
+                {content}
+              </a>
+            );
+          })}
+          {links.length === 0 ? (
+            <p className="px-gutter-sm py-gutter-xs font-body text-body-md text-light-on-surface-variant">Nada encontrado.</p>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SiteHeader({ active, onSearch }: { active?: NavKey; onSearch: () => void }) {
+  return (
+    <header className="sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant">
+      <div className="max-w-[1200px] mx-auto px-gutter-md md:px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+        <div className="flex items-center gap-gutter-xl">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-gutter-sm group focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary rounded-sm"
+          >
+            <Logo />
+            <span className="font-headline text-title-lg text-light-on-surface tracking-tight">howtocodewithai.app</span>
           </Link>
-          <nav className="flex items-center gap-6 text-sm text-muted">
-            <Link to="/" className="hover:text-ink" activeOptions={{ exact: true }} activeProps={{ className: "text-ink" }}>
-              Entradas
-            </Link>
+
+          <nav aria-label="Navegação principal" className="hidden md:flex items-center gap-gutter-lg">
+            {NAV.map((item) => (
+              <Link
+                key={item.key}
+                to={item.to}
+                className={`font-label text-label-lg transition-colors duration-state-change ${
+                  item.key === active
+                    ? "text-light-on-surface hover:text-light-secondary"
+                    : "text-light-on-surface-variant hover:text-light-on-surface"
+                }`}
+              >
+                {item.label}
+              </Link>
+            ))}
           </nav>
         </div>
-      </header>
-      {children}
-    </div>
+
+        <div className="flex items-center gap-gutter-sm shrink-0">
+          <button
+            type="button"
+            onClick={onSearch}
+            className="hidden sm:inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-xs bg-light-surface-container-lowest text-light-on-surface-variant rounded border border-light-outline-variant hover:border-light-primary hover:text-light-on-surface transition-colors duration-state-change ease-state-change"
+          >
+            <Icon name="search" className="text-title-md" />
+            <span className="font-label text-label-lg">Buscar no hub</span>
+            <kbd className="font-mono text-label-sm px-gutter-xs py-0.5 rounded-sm bg-light-surface-container text-light-on-surface-variant border border-light-outline-variant">
+              ⌘K
+            </kbd>
+          </button>
+
+          <Link
+            to="/"
+            hash="guias"
+            className="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm bg-light-primary text-light-on-primary rounded border border-light-primary hover:bg-light-primary-container transition-colors duration-state-change ease-state-change shrink-0"
+          >
+            <span className="font-label text-label-lg">Ler sínteses</span>
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function SiteFooter({ bordered, tagline }: { bordered?: boolean; tagline: string }) {
+  const [done, flash] = useFlash(2400);
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    // shortcut: no newsletter provider is wired yet; the form only confirms visually, as in the Stitch mock.
+    flash("Inscrito ✓");
+    event.currentTarget.reset();
+  };
+
+  return (
+    <footer className={`bg-light-surface ${bordered ? "border-t border-light-outline-variant" : ""}`}>
+      <div className="max-w-[1200px] mx-auto px-gutter-md md:px-gutter-lg py-gutter-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-lg">
+        <div className="flex flex-col gap-gutter-xs">
+          <span className="font-headline text-title-lg text-light-on-surface">howtocodewithai.app</span>
+          <p className="font-body text-body-md text-light-on-surface-variant">{tagline}</p>
+        </div>
+
+        <form onSubmit={onSubmit} className="flex flex-wrap items-center gap-gutter-sm w-full md:w-auto">
+          <label htmlFor="newsletter-email" className="sr-only">
+            Seu melhor e-mail
+          </label>
+          <input
+            id="newsletter-email"
+            type="email"
+            required
+            placeholder="seu@email.com"
+            className="flex-1 md:w-64 px-gutter-md py-gutter-sm bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-on-surface-variant rounded border border-light-outline-variant focus:border-light-primary focus:ring-0 font-body text-body-md"
+          />
+          <button
+            type="submit"
+            className="inline-flex items-center justify-center px-gutter-md py-gutter-sm bg-light-primary text-light-on-primary rounded border border-light-primary hover:bg-light-primary-container transition-colors duration-state-change"
+          >
+            <span className="font-label text-label-lg">{done ?? "Assinar caderno"}</span>
+          </button>
+        </form>
+      </div>
+    </footer>
+  );
+}
+
+const DEFAULT_CMD: CmdConfig = {
+  placeholder: "Buscar no hub...",
+  heading: "NAVEGAÇÃO RÁPIDA",
+  links: [
+    { label: "Hub Inicial", meta: "Início", to: "/" },
+    { label: "Como codar de verdade com IA", meta: "Perene", accent: true, to: "/entries/$slug", params: { slug: "matt-pocock-networkchuck" } },
+    { label: "Catálogo de Skills", meta: "6 skills", to: "/skills" },
+  ],
+};
+
+export function Shell({
+  children,
+  active,
+  cmd = DEFAULT_CMD,
+  footerBordered,
+  tagline = "Notas semanais sobre engenharia assistida por IA, sem ruído.",
+}: {
+  children: ReactNode;
+  active?: NavKey;
+  cmd?: CmdConfig;
+  footerBordered?: boolean;
+  tagline?: string;
+}) {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setOpen(true);
+      } else if (event.key === "Escape") {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
+  return (
+    <>
+      <div className="min-h-screen flex flex-col">
+        <SiteHeader active={active} onSearch={() => setOpen(true)} />
+        <main className="flex-1">{children}</main>
+        <SiteFooter bordered={footerBordered} tagline={tagline} />
+      </div>
+      <CommandModal config={cmd} open={open} onClose={() => setOpen(false)} />
+    </>
   );
 }

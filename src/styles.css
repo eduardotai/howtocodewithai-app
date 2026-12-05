@@ -1,28 +1,116 @@
 @import "tailwindcss";
 
+/* Tokens from the Stitch "Editorial Precision" design system (howtocodewithai_design_system.md). */
 @theme {
-  --color-paper: #f3efe6;
-  --color-surface: #faf7f1;
-  --color-ink: #2c2824;
-  --color-muted: #6e665c;
-  --color-line: #e0d6c8;
-  --color-sage: #1d6b58;
-  --color-sage-soft: #e4efe9;
-  --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --color-light-primary: #0b2c26;
+  --color-light-on-primary: #ffffff;
+  --color-light-primary-container: #23423c;
+  --color-light-on-primary-container: #d5f8ef;
+  --color-light-secondary: #a23e18;
+  --color-light-on-secondary: #ffffff;
+  --color-light-secondary-container: #ffdbcf;
+  --color-light-on-secondary-container: #6f2000;
+  --color-light-tertiary: #3c1f18;
+  --color-light-error: #ba1a1a;
+  --color-light-on-error: #ffffff;
+  --color-light-error-container: #ffdad6;
+  --color-light-on-error-container: #93000a;
+  --color-light-background: #fbf9f6;
+  --color-light-on-background: #1b1c1a;
+  --color-light-surface: #fbf9f6;
+  --color-light-surface-dim: #dbdad7;
+  --color-light-surface-container-lowest: #ffffff;
+  --color-light-surface-container-low: #f5f3f0;
+  --color-light-surface-container: #efeeeb;
+  --color-light-surface-container-high: #eae8e5;
+  --color-light-surface-container-highest: #e4e2df;
+  --color-light-on-surface: #1b1c1a;
+  --color-light-surface-variant: #dde4e1;
+  --color-light-on-surface-variant: #414846;
+  --color-light-outline: #717976;
+  --color-light-outline-variant: #c1c8c5;
+  --color-light-inverse-surface: #30312f;
+  --color-light-inverse-on-surface: #f2f0ed;
+  --color-light-scrim: #000000;
+
+  --radius: 6px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+  --spacing-section: 64px;
+  --spacing-page-margin: 24px;
+
+  --font-display: "Crimson Pro", serif;
+  --font-headline: "Crimson Pro", serif;
+  --font-title: "Commissioner", sans-serif;
+  --font-body: "Commissioner", sans-serif;
+  --font-label: "Commissioner", sans-serif;
+  --font-mono: "Spline Sans Mono", monospace;
+
+  --text-display-lg: 56px;
+  --text-display-lg--line-height: 60px;
+  --text-display-lg--letter-spacing: -1.2px;
+  --text-display-lg--font-weight: 600;
+  --text-display-lg-mobile: 32px;
+  --text-display-lg-mobile--line-height: 38px;
+  --text-display-lg-mobile--letter-spacing: -0.6px;
+  --text-display-lg-mobile--font-weight: 600;
+  --text-headline-lg: 36px;
+  --text-headline-lg--line-height: 42px;
+  --text-headline-lg--letter-spacing: -0.6px;
+  --text-headline-lg--font-weight: 600;
+  --text-headline-lg-mobile: 28px;
+  --text-headline-lg-mobile--line-height: 34px;
+  --text-headline-lg-mobile--letter-spacing: -0.4px;
+  --text-headline-lg-mobile--font-weight: 600;
+  --text-headline-md: 24px;
+  --text-headline-md--line-height: 30px;
+  --text-headline-md--letter-spacing: -0.3px;
+  --text-headline-md--font-weight: 600;
+  --text-title-lg: 18px;
+  --text-title-lg--line-height: 26px;
+  --text-title-lg--letter-spacing: -0.1px;
+  --text-title-lg--font-weight: 600;
+  --text-title-md: 16px;
+  --text-title-md--line-height: 24px;
+  --text-title-md--font-weight: 600;
+  --text-body-lg: 18px;
+  --text-body-lg--line-height: 28px;
+  --text-body-lg--font-weight: 400;
+  --text-body-md: 15px;
+  --text-body-md--line-height: 24px;
+  --text-body-md--font-weight: 400;
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--font-weight: 500;
+  --text-label-sm: 12px;
+  --text-label-sm--line-height: 16px;
+  --text-label-sm--letter-spacing: 0.2px;
+  --text-label-sm--font-weight: 500;
+  --text-mono-md: 13px;
+  --text-mono-md--line-height: 20px;
+  --text-mono-md--font-weight: 400;
+
+  --ease-state-change: ease-out;
+  --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@utility duration-state-change {
+  --tw-duration: 120ms;
+  transition-duration: 120ms;
 }
 
 @layer base {
-  html {
-    background: var(--color-paper);
-    color: var(--color-ink);
-  }
-
+  html,
   body {
-    font-family: var(--font-sans);
-    background: var(--color-paper);
-    color: var(--color-ink);
-    min-height: 100vh;
+    background: var(--color-light-surface);
+    color: var(--color-light-on-surface);
   }
 
   button:not(:disabled),
@@ -30,8 +118,22 @@
     cursor: pointer;
   }
 
-  ::selection {
-    background: #d5e6df;
-    color: var(--color-ink);
+  /* Stitch used @tailwindcss/forms, which drops the native focus outline; borders carry focus instead. */
+  input:focus,
+  textarea:focus,
+  select:focus {
+    outline: none;
+  }
+
+  .material-symbols-outlined {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    line-height: 1 !important;
+    box-sizing: content-box;
+    overflow: hidden;
+    white-space: nowrap;
+    direction: ltr;
+    vertical-align: middle;
   }
 }

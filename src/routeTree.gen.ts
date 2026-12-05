@@ -10,11 +10,35 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as EditorialRouteImport } from './routes/editorial'
+import { Route as FontesRouteImport } from './routes/fontes'
+import { Route as JardimRouteImport } from './routes/jardim'
+import { Route as SkillsRouteImport } from './routes/skills'
 import { Route as EntriesSlugRouteImport } from './routes/entries/$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EditorialRoute = EditorialRouteImport.update({
+  id: '/editorial',
+  path: '/editorial',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FontesRoute = FontesRouteImport.update({
+  id: '/fontes',
+  path: '/fontes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JardimRoute = JardimRouteImport.update({
+  id: '/jardim',
+  path: '/jardim',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SkillsRoute = SkillsRouteImport.update({
+  id: '/skills',
+  path: '/skills',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EntriesSlugRoute = EntriesSlugRouteImport.update({
@@ -25,27 +49,51 @@ const EntriesSlugRoute = EntriesSlugRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/editorial': typeof EditorialRoute
+  '/fontes': typeof FontesRoute
+  '/jardim': typeof JardimRoute
+  '/skills': typeof SkillsRoute
   '/entries/$slug': typeof EntriesSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/editorial': typeof EditorialRoute
+  '/fontes': typeof FontesRoute
+  '/jardim': typeof JardimRoute
+  '/skills': typeof SkillsRoute
   '/entries/$slug': typeof EntriesSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/editorial': typeof EditorialRoute
+  '/fontes': typeof FontesRoute
+  '/jardim': typeof JardimRoute
+  '/skills': typeof SkillsRoute
   '/entries/$slug': typeof EntriesSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/entries/$slug'
+  fullPaths:
+    '/' | '/editorial' | '/fontes' | '/jardim' | '/skills' | '/entries/$slug'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/entries/$slug'
-  id: '__root__' | '/' | '/entries/$slug'
+  to: '/' | '/editorial' | '/fontes' | '/jardim' | '/skills' | '/entries/$slug'
+  id:
+    | '__root__'
+    | '/'
+    | '/editorial'
+    | '/fontes'
+    | '/jardim'
+    | '/skills'
+    | '/entries/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  EditorialRoute: typeof EditorialRoute
+  FontesRoute: typeof FontesRoute
+  JardimRoute: typeof JardimRoute
+  SkillsRoute: typeof SkillsRoute
   EntriesSlugRoute: typeof EntriesSlugRoute
 }
 
@@ -56,6 +104,34 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/editorial': {
+      id: '/editorial'
+      path: '/editorial'
+      fullPath: '/editorial'
+      preLoaderRoute: typeof EditorialRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fontes': {
+      id: '/fontes'
+      path: '/fontes'
+      fullPath: '/fontes'
+      preLoaderRoute: typeof FontesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/jardim': {
+      id: '/jardim'
+      path: '/jardim'
+      fullPath: '/jardim'
+      preLoaderRoute: typeof JardimRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/skills': {
+      id: '/skills'
+      path: '/skills'
+      fullPath: '/skills'
+      preLoaderRoute: typeof SkillsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/entries/$slug': {
@@ -70,6 +146,10 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  EditorialRoute: EditorialRoute,
+  FontesRoute: FontesRoute,
+  JardimRoute: JardimRoute,
+  SkillsRoute: SkillsRoute,
   EntriesSlugRoute: EntriesSlugRoute,
 }
 export const routeTree = rootRouteImport
