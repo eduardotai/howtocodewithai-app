@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { FlowIllustration, HeroIllustration } from "@/components/illustrations";
 import { Icon, Shell, copyText, useFlash, type CmdConfig } from "@/components/shell";
 
 export const Route = createFileRoute("/")({ component: Home });
@@ -166,7 +165,11 @@ function Home() {
 
           <div className="lg:col-span-5">
             <figure className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-sm flex flex-col gap-gutter-sm">
-              <HeroIllustration className="w-full aspect-[4/3] rounded" />
+              <img
+                src="/images/hub-jardim.webp"
+                alt="Ilustração editorial botânica conectando folhas orgânicas a blocos arquitetônicos de código"
+                className="w-full aspect-[4/3] object-cover rounded"
+              />
               <figcaption className="px-gutter-xs pb-gutter-xs flex flex-wrap items-center justify-between gap-gutter-xs">
                 <span className="font-mono text-label-sm text-light-on-surface-variant">Fig. 01 — Jardim de sínteses vivas</span>
                 <span className="font-mono text-label-sm text-light-secondary">Semente → Perene</span>
@@ -235,7 +238,11 @@ function Home() {
           {showFeatured ? (
             <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg md:p-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-center">
               <div className="lg:col-span-4">
-                <FlowIllustration className="w-full aspect-square rounded border border-light-outline-variant" />
+                <img
+                  src="/images/ensaio-contexto.webp"
+                  alt="Ilustração de fluxo arquitetônico estruturado"
+                  className="w-full aspect-square object-cover rounded border border-light-outline-variant"
+                />
               </div>
               <div className="lg:col-span-8 flex flex-col gap-gutter-md">
                 <div className="flex flex-wrap items-center gap-gutter-sm">
