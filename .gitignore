@@ -1,0 +1,8 @@
+﻿node_modules/
+.vercel/
+.tanstack/
+.output/
+*.log
+*.pid
+*.tmp
+.node_modules.lock

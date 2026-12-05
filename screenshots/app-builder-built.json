@@ -1,0 +1,38 @@
+{
+  "url": "http://127.0.0.1:8081/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "AI Coding Hub",
+      "hasCanvas": false,
+      "bodyTextLen": 1133,
+      "bodyTextHash": "b8f4a1251985d5aa56b43c1901bf02228e3f105f26a5fbcc973f5d145344a4ae",
+      "bodyTextPrefix": "AI Coding Hub Entradas Buscar Práticas de coding com IA Resumos ",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-built.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "AI Coding Hub",
+      "hasCanvas": false,
+      "bodyTextLen": 1133,
+      "bodyTextHash": "b8f4a1251985d5aa56b43c1901bf02228e3f105f26a5fbcc973f5d145344a4ae",
+      "bodyTextPrefix": "AI Coding Hub Entradas Buscar Práticas de coding com IA Resumos ",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-built-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-built.json",
+  "divergesFromBaseline": false,
+  "baselineReasons": []
+}

@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Como Codar de Verdade com IA | Matt Pocock × NetworkChuck</title>
+<style>
+  :root {
+    --bg: #0a0e14;
+    --bg-soft: #11161d;
+    --card: #161b22;
+    --card-hover: #1c222b;
+    --accent: #00e6b8;
+    --accent-soft: rgba(0, 230, 184, 0.12);
+    --blue: #58a6ff;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --border: #30363d;
+    --do: #3fb950;
+    --dont: #f85149;
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.65;
+    font-size: 16.5px;
+  }
+
+  .container {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+    padding: 48px 32px 40px;
+    background: linear-gradient(180deg, #131920 0%, transparent 100%);
+    border-radius: 24px;
+    border: 1px solid var(--border);
+  }
+
+  .badge {
+    display: inline-block;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    padding: 6px 14px;
+    border-radius: 100px;
+    margin-bottom: 16px;
+  }
+
+  h1 {
+    font-size: 2.6rem;
+    font-weight: 700;
+    letter-spacing: -0.8px;
+    line-height: 1.15;
+    margin-bottom: 12px;
+    background: linear-gradient(90deg, #fff 0%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .subtitle {
+    font-size: 1.15rem;
+    color: var(--muted);
+    max-width: 640px;
+    margin: 0 auto 20px;
+  }
+
+  .meta {
+    font-size: 0.92rem;
+    color: var(--muted);
+  }
+  .meta a { color: var(--accent); }
+
+  section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 32px 36px;
+    margin-bottom: 20px;
+    transition: border-color 0.2s ease;
+  }
+  section:hover {
+    border-color: #3d444d;
+  }
+
+  h2 {
+    font-size: 1.45rem;
+    font-weight: 650;
+    color: var(--text);
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  h2::before {
+    content: "";
+    width: 4px;
+    height: 22px;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+
+  h3 {
+    font-size: 1.1rem;
+    color: var(--blue);
+    margin: 28px 0 12px;
+    font-weight: 600;
+  }
+
+  p { margin-bottom: 14px; }
+  p:last-child { margin-bottom: 0; }
+
+  ul, ol { padding-left: 22px; }
+  li { margin-bottom: 9px; }
+
+  .highlight {
+    background: var(--accent-soft);
+    border-left: 4px solid var(--accent);
+    padding: 16px 20px;
+    border-radius: 0 12px 12px 0;
+    margin: 18px 0;
+    font-size: 1.02rem;
+  }
+
+  .quote {
+    background: #1c2128;
+    border-left: 4px solid var(--accent);
+    padding: 20px 24px;
+    border-radius: 0 12px 12px 0;
+    font-style: italic;
+    font-size: 1.08rem;
+    color: #d1d5db;
+    margin: 16px 0 20px;
+  }
+
+  /* Workflow */
+  .workflow {
+    list-style: none;
+    padding: 0;
+    margin: 8px 0 0;
+  }
+  .workflow li {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 18px;
+    padding: 16px 18px;
+    background: var(--bg-soft);
+    border-radius: 12px;
+    border: 1px solid #252b33;
+  }
+  .step-num {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    background: var(--accent);
+    color: #000;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+  .step-content strong {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 1.02rem;
+  }
+
+  /* Do / Don't */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 8px;
+  }
+  @media (max-width: 720px) {
+    .grid { grid-template-columns: 1fr; }
+    h1 { font-size: 2.1rem; }
+    section { padding: 24px 20px; }
+  }
+
+  .do-box, .dont-box {
+    padding: 22px 24px;
+    border-radius: 14px;
+  }
+  .do-box {
+    background: rgba(63, 185, 80, 0.07);
+    border: 1px solid rgba(63, 185, 80, 0.25);
+  }
+  .dont-box {
+    background: rgba(248, 81, 73, 0.07);
+    border: 1px solid rgba(248, 81, 73, 0.25);
+  }
+  .do-box h3 { color: var(--do); margin-top: 0; }
+  .dont-box h3 { color: var(--dont); margin-top: 0; }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0 18px;
+  }
+  .tag {
+    background: #21262d;
+    color: var(--accent);
+    padding: 6px 12px;
+    border-radius: 100px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    border: 1px solid #30363d;
+  }
+
+  a {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  a:hover { text-decoration: underline; }
+
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.88rem;
+    margin-top: 40px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="badge">Resumo completo</div>
+    <h1>Como Codar de Verdade com IA</h1>
+    <div class="subtitle">Os maiores aprendizados do vídeo de NetworkChuck com Matt Pocock</div>
+    <div class="meta">
+      <a href="https://www.youtube.com/watch?v=mU8WKII1gpk" target="_blank">Assistir o vídeo original</a> · NetworkChuck · ~2 horas · Novembro 2026
+    </div>
+  </header>
+
+  <section>
+    <h2>Resumo Executivo</h2>
+    <p>A IA é excelente em <strong>programação tática</strong> (resolver o problema de hoje) e péssima em <strong>programação estratégica</strong> (manter o codebase saudável no longo prazo). O trabalho do humano agora é cuidar da camada estratégica.</p>
+    <div class="highlight">
+      <strong>Vibe coding puro não funciona.</strong> Sem supervisão estratégica, o código apodrece lentamente porque o agente só se preocupa em “terminar a tarefa da frente”.
+    </div>
+    <p>Matt Pocock (criador do Total TypeScript e AI Hero) mostra o fluxo que ele usa todos os dias: alinhar → especificar → implementar com sub-agentes → revisar por risco → retrospectiva para melhorar o ambiente.</p>
+  </section>
+
+  <section>
+    <h2>Maior Aprendizado Central</h2>
+    <div class="quote">
+      “A IA é muito boa em programação tática e terrível em programação estratégica. A parte estratégica agora é o seu trabalho.”
+    </div>
+    <ul>
+      <li><strong>Tático</strong> — implementar a mudança de hoje, escrever código, explorar o repositório, gerar testes.</li>
+      <li><strong>Estratégico</strong> — decidir a arquitetura, manter localidade, criar módulos profundos, definir a linguagem do domínio e cuidar da saúde de longo prazo do código.</li>
+    </ul>
+    <p>Os benchmarks recompensam “terminar a tarefa”, por isso os modelos naturalmente otimizam o tático e ignoram o estratégico.</p>
+  </section>
+
+  <section>
+    <h2>Fluxo Completo (o loop diário)</h2>
+    <ol class="workflow">
+      <li>
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <strong>Grill with Docs</strong>
+          Alinhamento antes de qualquer linha de código. O agente explora o repositório (via sub-agente), lê o glossário e os ADRs, e te faz perguntas numeradas até vocês chegarem numa linguagem compartilhada.
+        </div>
+      </li>
+      <li>
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <strong>Spec (para features grandes)</strong>
+          Transforma a conversa em uma especificação (GitHub Issue ou markdown) com critérios de aceitação e non-goals.
+        </div>
+      </li>
+      <li>
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <strong>Tickets</strong>
+          Quebra a spec em tickets de ~150k tokens cada (tamanho que cabe na “smart zone”).
+        </div>
+      </li>
+      <li>
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <strong>Implementação com Sub-agentes em Worktrees</strong>
+          Agentes paralelos trabalham em worktrees isolados e depois são fundidos em um único PR.
+        </div>
+      </li>
+      <li>
+        <div class="step-num">5</div>
+        <div class="step-content">
+          <strong>Code Review por Merge Danger</strong>
+          Revisão focada em risco (portas de uma via vs duas vias + blast radius), não linha a linha. Verifica se bate com a spec e com os padrões do repositório.
+        </div>
+      </li>
+      <li>
+        <div class="step-num">6</div>
+        <div class="step-content">
+          <strong>Retro</strong>
+          Analisa a sessão e os comentários de review. Transforma erros recorrentes em regras de lint, constraints de tipo ou testes permanentes.
+        </div>
+      </li>
+    </ol>
+    <p style="margin-top: 20px; color: var(--muted); font-size: 0.95rem;">
+      <strong>Features pequenas:</strong> Grill → Implementar direto.<br>
+      <strong>Features grandes:</strong> Grill → Spec → Tickets → Sub-agentes → Review → Retro.
+    </p>
+  </section>
+
+  <section>
+    <h2>Smart Zone vs Dumb Zone</h2>
+    <div class="highlight">
+      Mantenha o contexto do agente abaixo de ~150.000 tokens. Acima disso ele entra na “dumb zone” e a qualidade das decisões cai drasticamente.
+    </div>
+    <ul>
+      <li>Use sub-agentes para exploração e tarefas pesadas (eles têm contexto próprio).</li>
+      <li>Rode o modelo em <strong>medium effort</strong> na maior parte do tempo. High effort só para verificação, debug ou pesquisa web.</li>
+      <li>High / extra-high / max effort queima tokens e empurra mais rápido para a dumb zone.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>O que Fazer vs O que Não Fazer</h2>
+    <div class="grid">
+      <div class="do-box">
+        <h3>Faça</h3>
+        <ul>
+          <li>Alinhe com o agente <strong>antes</strong> de escrever código (Grill with Docs).</li>
+          <li>Mantenha um <strong>glossário</strong> e ADRs no repositório (linguagem ubíqua).</li>
+          <li>Crie specs para mudanças grandes e quebre em tickets.</li>
+          <li>Use sub-agentes em worktrees para paralelismo.</li>
+          <li>Revise por <strong>merge danger</strong> (reversibilidade + blast radius).</li>
+          <li>Transforme comentários de review em regras permanentes (lint, tipos, testes).</li>
+          <li>Estruture o código em <strong>módulos profundos</strong> (interfaces estreitas, implementação oculta).</li>
+          <li>Prefira processos determinísticos (CI/CD tradicional) a agentes fazendo deploy.</li>
+          <li>Rode “Improve Codebase Architecture” periodicamente (ou como cron).</li>
+          <li>Mostre cuidado com a qualidade em projetos shipados — é isso que diferencia você.</li>
+        </ul>
+      </div>
+      <div class="dont-box">
+        <h3>Não Faça</h3>
+        <ul>
+          <li>Não faça vibe coding puro (pedir feature inteira num prompt só).</li>
+          <li>Não deixe o contexto explodir além da smart zone.</li>
+          <li>Não use high effort de rotina.</li>
+          <li>Não revise tudo linha a linha (use risco para priorizar).</li>
+          <li>Não trate problemas do agente como “só prompting” — empurre a correção para o ambiente.</li>
+          <li>Não construa módulos rasos e interdependentes (gera churn de testes).</li>
+          <li>Não deixe o agente fazer deploy logando em servidores.</li>
+          <li>Não ignore a camada estratégica (arquitetura e saúde de longo prazo).</li>
+          <li>Não contribua com PRs de baixa qualidade em open source (prefira issues bem documentadas).</li>
+          <li>Não tente automatizar completamente trabalho de conhecimento que não é verificável.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Dicas Práticas e Ferramentas</h2>
+    <h3>Skills recomendadas</h3>
+    <div class="tags">
+      <span class="tag">grill-with-docs</span>
+      <span class="tag">to-spec</span>
+      <span class="tag">implement-spec</span>
+      <span class="tag">code-review</span>
+      <span class="tag">retro</span>
+      <span class="tag">improve-codebase-architecture</span>
+    </div>
+    <p>Repositório: <a href="https://github.com/mattpocock/skills" target="_blank">github.com/mattpocock/skills</a><br>
+    Site: <a href="https://www.aihero.dev" target="_blank">aihero.dev</a></p>
+
+    <h3>Stack inicial recomendada</h3>
+    <ul>
+      <li>GitHub + VS Code + Git</li>
+      <li>Claude Code (ou similar) com o modelo em medium effort</li>
+      <li>Hospedagem: Vercel / Netlify + Postgres gerenciado (PlanetScale, Neon, etc.)</li>
+      <li>Ferramenta de ditado (Wispr Flow ou similar) durante o grill</li>
+    </ul>
+
+    <h3>Livros recomendados</h3>
+    <ul>
+      <li><em>A Philosophy of Software Design</em> — John Ousterhout</li>
+      <li><em>Domain-Driven Design</em> — Eric Evans</li>
+      <li><em>Working Effectively with Legacy Code</em> — Michael Feathers</li>
+      <li><em>The Pragmatic Programmer</em>, <em>Refactoring</em> (Fowler) e <em>Extreme Programming</em> (Kent Beck)</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Conselhos para Desenvolvedores</h2>
+    <ul>
+      <li>Você ainda precisa aprender a pensar estrategicamente, mas não precisa mais memorizar sintaxe de linguagem.</li>
+      <li>O diferencial agora é <strong>cuidado</strong>: mostrar que você constrói repositórios bonitos, com boa localidade e módulos profundos.</li>
+      <li>Não-engenheiros conseguem ser muito efetivos se dominarem a linguagem do domínio e usarem o grill para alinhar o agente.</li>
+      <li>Em open source: foque em issues de alta qualidade com evidência reprodutível. Muitos projetos fecharam PRs externos por causa de “slop”.</li>
+      <li>Software factories (automatizar mais pontos do processo) são o futuro, mas precisam de freios para não virar “canhão de lixo”.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Findings Importantes</h2>
+    <ul>
+      <li>O ambiente do agente (glossário, ADRs, regras de lint, tipos estritos, testes) vale mais do que trocar de modelo o tempo todo.</li>
+      <li>Feedback loops (tipos + testes + linters) são a escada de confiança. Quanto mais fortes, mais você pode deixar o agente trabalhar sozinho.</li>
+      <li>Testes bons testam módulos profundos pela interface estreita — mudanças internas não quebram os testes.</li>
+      <li>Retrospectivas sistemáticas transformam erros pontuais em melhorias permanentes do ambiente.</li>
+      <li>Deploy deve ser determinístico. CI/CD tradicional já resolve isso há anos — não invente a roda com agentes.</li>
+    </ul>
+  </section>
+
+  <footer>
+    Resumo criado a partir do vídeo de NetworkChuck com Matt Pocock (novembro/2026).<br>
+    Fonte: <a href="https://www.youtube.com/watch?v=mU8WKII1gpk" target="_blank">youtube.com/watch?v=mU8WKII1gpk</a>
+  </footer>
+</div>
+</body>
+</html>
