@@ -1,14 +1,27 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 import { Icon, ReadingModeSwitch, Shell, copyText, useFlash, type CmdConfig } from "@/components/shell";
-import { getEntry, type Entry } from "@/lib/entries";
+import { STAGE_EN, getEntry, type Entry } from "@/lib/entries";
 import { useLang } from "@/lib/i18n";
+import { getPublished } from "@/lib/drafts";
 
 export const Route = createFileRoute("/entries/$slug")({
-  loader: ({ params }) => {
+  loader: async ({ params }): Promise<Entry> => {
     const entry = getEntry(params.slug);
-    if (!entry) throw notFound();
-    return entry;
+    if (entry) return entry;
+    const draft = await getPublished({ data: { slug: params.slug } });
+    if (!draft) throw notFound();
+    return {
+      slug: draft.slug,
+      source: draft.meta || draft.format,
+      title: draft.title,
+      excerpt: draft.lead,
+      lead: draft.lead,
+      status: "ready",
+      stage: draft.stage,
+      origin: draft.source,
+      body: draft.body,
+    };
   },
   head: ({ loaderData }) => ({ meta: loaderData ? [{ title: `${loaderData.title} — howtocodewithai.app` }] : [] }),
   notFoundComponent: NotFoundEntry,
@@ -25,10 +38,11 @@ const ENTRY_CMD: CmdConfig = {
   ],
 };
 
-const STAGE_ICON = { Evergreen: "eco", Growing: "spa", Seed: "lightbulb" } as const;
+const STAGE_ICON = { Perene: "eco", "Em Cultivo": "spa", Semente: "lightbulb" } as const;
 
 function toc(entry: Entry, t: (text: string) => string) {
   return [
+    entry.body && { id: "key-points", label: t("Key points") },
     entry.steps && { id: "loop", label: `${t("The Loop")} (${entry.steps.length} ${t("steps")})` },
     entry.dos && { id: "dos-donts", label: t("Do and Don't") },
     entry.findings && { id: "findings", label: t("Key findings") },
@@ -96,13 +110,13 @@ function EntryPage() {
             <div className="flex items-center justify-between gap-gutter-xs">
               <span className="font-mono text-label-sm text-light-on-surface-variant">{t("STAGE")}</span>
               <span className="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-label-sm">
-                <Icon name={STAGE_ICON[entry.stage ?? "Seed"]} className="text-label-lg" />
-                {t(entry.stage ?? "Seed")}
+                <Icon name={STAGE_ICON[entry.stage ?? "Semente"]} className="text-label-lg" />
+                {t(STAGE_EN[entry.stage ?? "Semente"])}
               </span>
             </div>
             <div className="pt-gutter-xs border-t border-light-outline-variant flex flex-col gap-gutter-xs">
               <span className="font-mono text-label-sm text-light-on-surface-variant">{t("ORIGINAL SOURCE")}</span>
-              <span className="font-mono text-label-sm text-light-on-surface">{entry.origin ?? entry.source}</span>
+              <span className="font-mono text-label-sm text-light-on-surface break-all">{entry.origin ?? entry.source}</span>
             </div>
             {entry.facts?.map((fact) => (
               <div
@@ -213,6 +227,15 @@ function EntryPage() {
                     ))}
                   </ul>
                 </div>
+              </div>
+            </section>
+          ) : null}
+
+          {entry.body ? (
+            <section id="key-points" className="flex flex-col gap-gutter-lg pb-gutter-xl border-b border-light-outline-variant">
+              <SectionHeading kicker="Digest" title="Key points" />
+              <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md md:p-gutter-lg">
+                <p className="font-body text-body-md text-light-on-surface whitespace-pre-line text-pretty">{entry.body}</p>
               </div>
             </section>
           ) : null}

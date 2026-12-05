@@ -1,180 +1,223 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { Icon, LanguageButton, Logo, useFlash } from "@/components/shell";
+import { STAGE_EN } from "@/lib/entries";
 import { useLang } from "@/lib/i18n";
+import { adminLogin, adminLogout, createDraft, getAdminData, updateDraft, type Draft, type DraftStatus } from "@/lib/drafts";
 
-// shortcut: front-end prototype of the Stitch "Painel editorial" screen; drafts live in component state only.
-// Upgrade with a database + sign-in before using it to really publish.
 export const Route = createFileRoute("/editorial")({
-  head: () => ({ meta: [{ title: "Editorial Panel — howtocodewithai.app" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Editorial Panel — howtocodewithai.app" }, { name: "robots", content: "noindex, nofollow" }] }),
+  loader: () => getAdminData(),
   component: Editorial,
 });
 
-type Status = "pendente" | "aprovado" | "recusado";
-type Draft = {
-  id: string;
-  status: Status;
-  format: string;
-  meta: string;
-  source: string;
-  stage: string;
-  title: string;
-  lead: string;
-  body: string;
-};
-
-const INITIAL: Draft[] = [
-  {
-    id: "d1",
-    status: "pendente",
-    format: "Podcast",
-    meta: "Podcast · Latent Space · 1h 18m",
-    source: "https://latent.space/p/context-engineering",
-    stage: "Growing",
-    title: "Context Engineering beyond Prompt Engineering",
-    lead: "Why the quality of an agent's answer depends more on curating the injected context than on prompt-wording tricks.",
-    body: "FINDINGS:\n- Compacting old history before reaching 60% of the window avoids losing instructions.\n- Keep long-term memory (ADRs) separate from the current task state.\n\nDO:\n- Inject only type contracts and relevant tests.\n\nDON'T:\n- Paste entire error logs without filtering the stack trace.",
-  },
-  {
-    id: "d2",
-    status: "pendente",
-    format: "Article",
-    meta: "Article · Anthropic Engineering · 14 min",
-    source: "https://anthropic.com/research/building-effective-agents",
-    stage: "Evergreen",
-    title: "Deterministic workflows vs. autonomous agents",
-    lead: "When a simple chained flow with validation beats an open-ended agent on cost, latency and predictability.",
-    body: "FINDINGS:\n- Start with direct calls and add autonomy only where there is real branching.\n- Document MCP tools as if they were public APIs for humans.\n\nRELATED SKILLS:\n- to-spec\n- code-review",
-  },
-  {
-    id: "d3",
-    status: "pendente",
-    format: "Paper",
-    meta: "Paper · Stanford / Berkeley · 22 pp",
-    source: "https://arxiv.org/abs/2307.03172",
-    stage: "Seed",
-    title: "Lost in the Middle: degradation in long windows",
-    lead: "Models recall information at the start and end of the context best, ignoring rules buried in the middle.",
-    body: "FINDINGS:\n- Place critical invariants at the top of the system prompt and at the end of the last message.\n- Split large tasks into independent tickets under 150k tokens.",
-  },
-  {
-    id: "d4",
-    status: "aprovado",
-    format: "Podcast",
-    meta: "Podcast · Matt Pocock × NetworkChuck",
-    source: "https://howtocodewithai.app/entries/matt-pocock-networkchuck",
-    stage: "Evergreen",
-    title: "How to really code with AI",
-    lead: "AI is excellent at the tactical — solving today's problem — and terrible at the strategic. The human job is now the strategic layer.",
-    body: "THE LOOP:\n1. Grill with Docs\n2. Spec\n3. Tickets (≤ 150k tokens)\n4. Sub-agents in worktrees\n5. Review by merge danger\n6. Retro",
-  },
-  {
-    id: "d5",
-    status: "recusado",
-    format: "Article",
-    meta: "Thread · X / Social Media",
-    source: "https://example.com/thread-10-prompts-magicos",
-    stage: "Seed",
-    title: "10 magic prompts to build a SaaS in 5 minutes",
-    lead: "Generic list with no production validation or architecture criteria.",
-    body: "REASON FOR REJECTION:\nHype-focused content without real engineering or maintenance best practices.",
-  },
-];
-
-const TABS: { key: Status; label: string }[] = [
+const TABS: { key: DraftStatus; label: string }[] = [
   { key: "pendente", label: "Pending" },
   { key: "aprovado", label: "Approved" },
   { key: "recusado", label: "Rejected" },
 ];
 
-const STATUS_LABEL: Record<Status, string> = {
+const STATUS_LABEL: Record<DraftStatus, string> = {
   pendente: "AWAITING REVIEW",
   aprovado: "APPROVED & PUBLISHED",
   recusado: "REJECTED",
 };
 
-type Fields = Pick<Draft, "source" | "stage" | "title" | "lead" | "body">;
+const FORMATS = ["Artigo", "Podcast", "Paper", "Vídeo", "Livro", "Thread"];
+// Formats are stored as typed; these give the Portuguese values an English label to translate from.
+const FORMAT_EN: Record<string, string> = { Artigo: "Article", Vídeo: "Video", Livro: "Book" };
+
+type Fields = Pick<Draft, "format" | "meta" | "source" | "stage" | "title" | "lead" | "body">;
+const pick = ({ format, meta, source, stage, title, lead, body }: Draft): Fields => ({ format, meta, source, stage, title, lead, body });
+
+const inputBase = "w-full px-gutter-md py-gutter-sm text-light-on-surface rounded border border-light-outline-variant focus:border-light-primary focus:ring-0";
+const labelClass = "font-mono text-label-sm text-light-on-surface-variant";
+const ghostButton =
+  "inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm bg-light-surface-container-lowest text-light-on-surface rounded border border-light-outline-variant hover:bg-light-surface-container-low transition-colors duration-state-change disabled:opacity-50";
 
 function Editorial() {
-  const [drafts, setDrafts] = useState(INITIAL);
-  const [tab, setTab] = useState<Status>("pendente");
-  const [selectedId, setSelectedId] = useState("d1");
-  const [feedback, flashFeedback] = useFlash(2200);
+  const data = Route.useLoaderData();
+  return data.authed ? <Panel drafts={data.drafts} /> : <Login configured={data.configured} />;
+}
+
+function Header({ children }: { children?: ReactNode }) {
+  const { t } = useLang();
+  return (
+    <header className="sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant">
+      <div className="max-w-[1200px] mx-auto px-gutter-md md:px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+        <div className="flex items-center gap-gutter-md min-w-0">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-gutter-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary rounded-sm"
+          >
+            <Logo />
+            <span className="font-headline text-title-lg text-light-on-surface tracking-tight hidden sm:inline">howtocodewithai.app</span>
+          </Link>
+          <span className="text-light-outline-variant hidden md:inline" aria-hidden="true">
+            /
+          </span>
+          <span className="font-mono text-label-sm text-light-secondary hidden md:inline">{t("EDITORIAL PANEL · HUMAN REVIEW")}</span>
+        </div>
+        <div className="flex items-center gap-gutter-sm shrink-0">
+          <LanguageButton />
+          {children}
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function Login({ configured }: { configured: boolean }) {
+  const router = useRouter();
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const { t } = useLang();
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    const { ok } = await adminLogin({ data: { password } }).catch(() => ({ ok: false }));
+    setBusy(false);
+    if (!ok) return setError(t("Wrong password."));
+    setPassword("");
+    await router.invalidate();
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      <Header />
+      <main className="flex-1 bg-light-surface-container-low flex items-center justify-center px-gutter-md py-gutter-xl">
+        <form
+          onSubmit={submit}
+          className="w-full max-w-sm bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
+        >
+          <div className="flex flex-col gap-gutter-xs">
+            <span className="inline-flex items-center gap-gutter-xs font-mono text-label-sm text-light-secondary">
+              <Icon name="lock" className="text-label-lg" />
+              {t("RESTRICTED ACCESS")}
+            </span>
+            <h1 className="font-headline text-headline-md text-light-on-surface">{t("Editorial Panel")}</h1>
+            <p className="font-body text-body-md text-light-on-surface-variant">{t("Editor-only area. Nothing is published without your approval.")}</p>
+          </div>
+
+          {configured ? (
+            <>
+              <div className="flex flex-col gap-gutter-xs">
+                <label htmlFor="admin-password" className={labelClass}>
+                  {t("ADMIN PASSWORD")}
+                </label>
+                <input
+                  id="admin-password"
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                  autoFocus
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  className={`${inputBase} bg-light-surface-container-low font-mono text-mono-md`}
+                />
+              </div>
+              {error ? (
+                <p role="alert" className="font-mono text-label-sm text-light-error">
+                  {error}
+                </p>
+              ) : null}
+              <button
+                type="submit"
+                disabled={busy}
+                className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm bg-light-primary text-light-on-primary rounded border border-light-primary hover:bg-light-primary-container transition-colors duration-state-change disabled:opacity-60"
+              >
+                <Icon name="login" className="text-title-md" />
+                <span className="font-label text-label-lg">{t(busy ? "Signing in..." : "Sign in")}</span>
+              </button>
+            </>
+          ) : (
+            <p role="alert" className="font-body text-body-md text-light-error">
+              {t("Access is locked: no admin password has been set on the server.")}
+            </p>
+          )}
+        </form>
+      </main>
+    </div>
+  );
+}
+
+function Panel({ drafts }: { drafts: Draft[] }) {
+  const router = useRouter();
+  const [tab, setTab] = useState<DraftStatus>("pendente");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [feedback, flashFeedback] = useFlash(2600);
   const { t } = useLang();
 
   const queue = drafts.filter((draft) => draft.status === tab);
   const selected = queue.find((draft) => draft.id === selectedId) ?? queue[0];
-  const [fields, setFields] = useState<Fields>(INITIAL[0]);
-  // Load the editor whenever the selected draft changes (tab switch, click, or approve/reject moving it away).
-  const [loadedId, setLoadedId] = useState(INITIAL[0].id);
-  if (selected && selected.id !== loadedId) {
-    setLoadedId(selected.id);
-    setFields(selected);
+  const [fields, setFields] = useState<Fields | null>(null);
+  // Reload the editor whenever the selected draft changes (tab switch, click, or a status change moving it away).
+  const [loadedId, setLoadedId] = useState<string | null>(null);
+  if ((selected?.id ?? null) !== loadedId) {
+    setLoadedId(selected?.id ?? null);
+    setFields(selected ? pick(selected) : null);
   }
 
-  const update = (patch: Partial<Draft>) =>
-    setDrafts((list) => list.map((draft) => (draft.id === selected?.id ? { ...draft, ...patch } : draft)));
+  const run = async (action: () => Promise<unknown>, message: string) => {
+    setBusy(true);
+    try {
+      await action();
+      await router.invalidate();
+      flashFeedback(t(message));
+    } catch (error) {
+      flashFeedback(t(error instanceof Error ? error.message : "Something went wrong."));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const save = (status?: DraftStatus) => {
+    if (!selected || !fields) return;
+    const messages: Record<string, string> = {
+      aprovado: "Digest approved and published to the Hub.",
+      recusado: "Draft moved to Rejected.",
+      pendente: "Digest unpublished and moved back to Pending.",
+      salvar: "Changes saved.",
+    };
+    return run(() => updateDraft({ data: { id: selected.id, fields, status } }), messages[status ?? "salvar"]);
+  };
+  const newDraft = () =>
+    run(async () => {
+      const id = await createDraft();
+      setTab("pendente");
+      setSelectedId(id);
+    }, "New draft created.");
+  const logout = () => run(() => adminLogout(), "Signed out.");
+
   const field = (key: keyof Fields) => ({
-    value: fields[key],
-    onChange: (event: { target: { value: string } }) => setFields((current) => ({ ...current, [key]: event.target.value })),
+    value: fields?.[key] ?? "",
+    onChange: (event: { target: { value: string } }) => setFields((current) => current && { ...current, [key]: event.target.value }),
   });
 
-  const save = (event: FormEvent) => {
-    event.preventDefault();
-    if (!selected) return;
-    update(fields);
-    flashFeedback(t("Draft saved successfully."));
-  };
-  const approve = () => {
-    if (!selected) return;
-    update({ ...fields, status: "aprovado" });
-    flashFeedback(t("Digest approved and sent to the Hub."));
-  };
-  const reject = () => {
-    if (!selected) return;
-    update({ status: "recusado" });
-    flashFeedback(t("Draft moved to Rejected."));
-  };
-
-  const inputBase = "w-full px-gutter-md py-gutter-sm text-light-on-surface rounded border border-light-outline-variant focus:border-light-primary focus:ring-0";
-  const labelClass = "font-mono text-label-sm text-light-on-surface-variant";
+  const isLive = selected?.status === "aprovado";
+  const pendingCount = drafts.filter((draft) => draft.status === "pendente").length;
 
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant">
-        <div className="max-w-[1200px] mx-auto px-gutter-md md:px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
-          <div className="flex items-center gap-gutter-md">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-gutter-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary rounded-sm"
-            >
-              <Logo />
-              <span className="font-headline text-title-lg text-light-on-surface tracking-tight">howtocodewithai.app</span>
-            </Link>
-            <span className="text-light-outline-variant hidden sm:inline" aria-hidden="true">
-              /
-            </span>
-            <span className="font-mono text-label-sm text-light-secondary hidden sm:inline">{t("EDITORIAL PANEL · HUMAN REVIEW")}</span>
-          </div>
-
-          <div className="flex items-center gap-gutter-sm shrink-0">
-            <LanguageButton />
-            <span className="hidden md:inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low border border-light-outline-variant font-mono text-label-sm text-light-on-surface-variant">
-              <Icon name="smart_toy" className="text-label-lg text-light-primary" />
-              <span>
-                {t("AI pipeline active")} · {drafts.filter((draft) => draft.status === "pendente").length} {t("drafts")}
-              </span>
-            </span>
-            <Link
-              to="/"
-              className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm bg-light-surface-container-lowest text-light-on-surface rounded border border-light-outline-variant hover:bg-light-surface-container-low transition-colors duration-state-change shrink-0"
-            >
-              <Icon name="arrow_back" className="text-title-md" />
-              <span className="font-label text-label-lg">{t("View public hub")}</span>
-            </Link>
-          </div>
-        </div>
-      </header>
+      <Header>
+        <span className="hidden lg:inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low border border-light-outline-variant font-mono text-label-sm text-light-on-surface-variant">
+          <Icon name="smart_toy" className="text-label-lg text-light-primary" />
+          <span>
+            {pendingCount} {t("drafts waiting")}
+          </span>
+        </span>
+        <Link to="/" aria-label={t("View public hub")} className={ghostButton}>
+          <Icon name="public" className="text-title-md" />
+          <span className="font-label text-label-lg hidden sm:inline">{t("View hub")}</span>
+        </Link>
+        <button type="button" onClick={logout} disabled={busy} aria-label={t("Sign out")} className={ghostButton}>
+          <Icon name="logout" className="text-title-md" />
+          <span className="font-label text-label-lg hidden sm:inline">{t("Sign out")}</span>
+        </button>
+      </Header>
 
       <main className="flex-1 bg-light-surface-container-low">
         <div className="max-w-[1200px] mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
@@ -182,12 +225,12 @@ function Editorial() {
             <div className="flex flex-col gap-gutter-xs">
               <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface">{t("Editorial Approval Queue")}</h1>
               <p className="font-body text-body-md text-light-on-surface-variant">
-                {t("Review, edit or reject auto-generated digests before publishing them to the Hub.")}
+                {t("Review, edit or reject digests before publishing them to the Hub. Only what you approve goes live.")}
               </p>
             </div>
 
             <div
-              className="flex flex-wrap items-center gap-gutter-xs bg-light-surface-container p-gutter-xs rounded-md border border-light-outline-variant"
+              className="grid grid-cols-3 md:flex items-center gap-gutter-xs bg-light-surface-container p-gutter-xs rounded-md border border-light-outline-variant"
               role="tablist"
               aria-label={t("Queue status")}
             >
@@ -198,7 +241,7 @@ function Editorial() {
                   role="tab"
                   aria-selected={tab === item.key}
                   onClick={() => setTab(item.key)}
-                  className={`px-gutter-md py-gutter-xs rounded border font-label text-label-lg tabular-nums transition-colors duration-state-change ${
+                  className={`px-gutter-xs md:px-gutter-md py-gutter-xs rounded border font-label text-label-lg tabular-nums whitespace-nowrap transition-colors duration-state-change ${
                     tab === item.key
                       ? "bg-light-surface-container-lowest text-light-on-surface border-light-outline-variant"
                       : "border-transparent text-light-on-surface-variant hover:text-light-on-surface"
@@ -215,9 +258,17 @@ function Editorial() {
               aria-label={t("Queued digests")}
               className="lg:col-span-4 bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden"
             >
-              <div className="px-gutter-md py-gutter-sm bg-light-surface-container-low border-b border-light-outline-variant flex items-center justify-between">
-                <span className="font-mono text-label-sm text-light-on-surface-variant uppercase tracking-wider">{t("AI Drafts")}</span>
-                <span className="font-mono text-label-sm text-light-secondary">{t("2×/week")}</span>
+              <div className="px-gutter-md py-gutter-sm bg-light-surface-container-low border-b border-light-outline-variant flex items-center justify-between gap-gutter-sm">
+                <span className="font-mono text-label-sm text-light-on-surface-variant uppercase tracking-wider">{t("Drafts")}</span>
+                <button
+                  type="button"
+                  onClick={newDraft}
+                  disabled={busy}
+                  className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-primary hover:text-light-secondary transition-colors duration-state-change disabled:opacity-50"
+                >
+                  <Icon name="add" className="text-title-md" />
+                  {t("New")}
+                </button>
               </div>
               <div className="divide-y divide-light-outline-variant">
                 {queue.length === 0 ? (
@@ -235,10 +286,10 @@ function Editorial() {
                       }
                     >
                       <div className="flex items-center justify-between gap-gutter-xs">
-                        <span className="font-mono text-label-sm text-light-secondary">{t(draft.format).toUpperCase()}</span>
-                        <span className="font-mono text-label-sm text-light-on-surface-variant">{t(draft.stage)}</span>
+                        <span className="font-mono text-label-sm text-light-secondary">{t(FORMAT_EN[draft.format] ?? draft.format).toUpperCase()}</span>
+                        <span className="font-mono text-label-sm text-light-on-surface-variant">{t(STAGE_EN[draft.stage])}</span>
                       </div>
-                      <span className="font-title text-title-md text-light-on-surface">{t(draft.title)}</span>
+                      <span className="font-title text-title-md text-light-on-surface">{draft.title || t("Untitled")}</span>
                     </button>
                   ))
                 )}
@@ -254,97 +305,140 @@ function Editorial() {
                   <span className="px-gutter-sm py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-label-sm">
                     {selected ? t(STATUS_LABEL[selected.status]) : "—"}
                   </span>
-                  <span className="font-mono text-label-sm text-light-on-surface-variant">{selected && t(selected.meta)}</span>
+                  {isLive && selected?.slug ? (
+                    <Link
+                      to="/entries/$slug"
+                      params={{ slug: selected.slug }}
+                      target="_blank"
+                      className="inline-flex items-center gap-gutter-xs font-mono text-label-sm text-light-primary hover:text-light-secondary"
+                    >
+                      /entries/{selected.slug}
+                      <Icon name="north_east" className="text-label-lg" />
+                    </Link>
+                  ) : null}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-gutter-sm">
+                  {selected?.status !== "recusado" ? (
+                    <button
+                      type="button"
+                      onClick={() => save(isLive ? "pendente" : "recusado")}
+                      disabled={!selected || busy}
+                      className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm bg-light-surface-container-lowest text-light-error rounded border border-light-outline-variant hover:bg-light-error-container transition-colors duration-state-change disabled:opacity-50"
+                    >
+                      <Icon name={isLive ? "visibility_off" : "close"} className="text-title-md" />
+                      <span className="font-label text-label-lg">{t(isLive ? "Unpublish" : "Reject")}</span>
+                    </button>
+                  ) : null}
                   <button
                     type="button"
-                    onClick={reject}
-                    disabled={!selected}
-                    className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm bg-light-surface-container-lowest text-light-error rounded border border-light-outline-variant hover:bg-light-error-container transition-colors duration-state-change"
-                  >
-                    <Icon name="close" className="text-title-md" />
-                    <span className="font-label text-label-lg">{t("Reject")}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={approve}
-                    disabled={!selected}
-                    className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm bg-light-primary text-light-on-primary rounded border border-light-primary hover:bg-light-primary-container transition-colors duration-state-change"
+                    onClick={() => save("aprovado")}
+                    disabled={!selected || busy}
+                    className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm bg-light-primary text-light-on-primary rounded border border-light-primary hover:bg-light-primary-container transition-colors duration-state-change disabled:opacity-50"
                   >
                     <Icon name="check" className="text-title-md" />
-                    <span className="font-label text-label-lg">{t("Approve and publish")}</span>
+                    <span className="font-label text-label-lg">{t(isLive ? "Save live" : "Approve and publish")}</span>
                   </button>
                 </div>
               </div>
 
               {feedback ? (
-                <div className="px-gutter-lg py-gutter-sm bg-light-surface-container-low border-b border-light-outline-variant flex items-center justify-between gap-gutter-sm">
+                <div className="px-gutter-lg py-gutter-sm bg-light-surface-container-low border-b border-light-outline-variant">
                   <span className="font-mono text-label-sm text-light-primary" role="status">
                     {feedback}
                   </span>
                 </div>
               ) : null}
 
-              <form onSubmit={save} className="p-gutter-lg flex flex-col gap-gutter-lg">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
-                  <div className="md:col-span-2 flex flex-col gap-gutter-xs">
-                    <label htmlFor="field-source" className={labelClass}>
-                      {t("ORIGINAL SOURCE (URL / REFERENCE)")}
-                    </label>
-                    <input id="field-source" type="text" {...field("source")} className={`${inputBase} bg-light-surface-container-low font-mono text-mono-md`} />
+              {selected && fields ? (
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    save();
+                  }}
+                  className="p-gutter-lg flex flex-col gap-gutter-lg"
+                >
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+                    <div className="md:col-span-2 flex flex-col gap-gutter-xs">
+                      <label htmlFor="field-source" className={labelClass}>
+                        {t("ORIGINAL SOURCE (URL / REFERENCE)")}
+                      </label>
+                      <input id="field-source" type="text" {...field("source")} className={`${inputBase} bg-light-surface-container-low font-mono text-mono-md`} />
+                    </div>
+                    <div className="flex flex-col gap-gutter-xs">
+                      <label htmlFor="field-stage" className={labelClass}>
+                        {t("GARDEN STAGE")}
+                      </label>
+                      <select id="field-stage" {...field("stage")} className={`${inputBase} bg-light-surface-container-low font-body text-body-md`}>
+                        {(["Semente", "Em Cultivo", "Perene"] as const).map((stage) => (
+                          <option key={stage} value={stage}>
+                            {t(STAGE_EN[stage])}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+                    <div className="flex flex-col gap-gutter-xs">
+                      <label htmlFor="field-format" className={labelClass}>
+                        {t("FORMAT")}
+                      </label>
+                      <select id="field-format" {...field("format")} className={`${inputBase} bg-light-surface-container-low font-body text-body-md`}>
+                        {[...new Set([...FORMATS, fields.format])].map((format) => (
+                          <option key={format} value={format}>
+                            {t(FORMAT_EN[format] ?? format)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="md:col-span-2 flex flex-col gap-gutter-xs">
+                      <label htmlFor="field-meta" className={labelClass}>
+                        {t("SOURCE LINE (E.G. PODCAST · LATENT SPACE · 1H 18M)")}
+                      </label>
+                      <input id="field-meta" type="text" {...field("meta")} className={`${inputBase} bg-light-surface-container-low font-mono text-mono-md`} />
+                    </div>
+                  </div>
+
                   <div className="flex flex-col gap-gutter-xs">
-                    <label htmlFor="field-stage" className={labelClass}>
-                      {t("GARDEN STAGE")}
+                    <label htmlFor="field-title" className={labelClass}>
+                      {t("DIGEST TITLE")}
                     </label>
-                    <select id="field-stage" {...field("stage")} className={`${inputBase} bg-light-surface-container-low font-body text-body-md`}>
-                      <option value="Seed">{t("Seed")}</option>
-                      <option value="Growing">{t("Growing")}</option>
-                      <option value="Evergreen">{t("Evergreen")}</option>
-                    </select>
+                    <input id="field-title" type="text" {...field("title")} className={`${inputBase} bg-light-surface-container-lowest font-headline text-headline-md`} />
                   </div>
-                </div>
 
-                <div className="flex flex-col gap-gutter-xs">
-                  <label htmlFor="field-title" className={labelClass}>
-                    {t("DIGEST TITLE")}
-                  </label>
-                  <input id="field-title" type="text" {...field("title")} className={`${inputBase} bg-light-surface-container-lowest font-headline text-headline-md`} />
-                </div>
+                  <div className="flex flex-col gap-gutter-xs">
+                    <label htmlFor="field-lead" className={labelClass}>
+                      {t("CORE THESIS (COVER SUMMARY)")}
+                    </label>
+                    <textarea id="field-lead" rows={2} {...field("lead")} className={`${inputBase} bg-light-surface-container-lowest font-body text-body-md`} />
+                  </div>
 
-                <div className="flex flex-col gap-gutter-xs">
-                  <label htmlFor="field-lead" className={labelClass}>
-                    {t("CORE THESIS (COVER SUMMARY)")}
-                  </label>
-                  <textarea id="field-lead" rows={2} {...field("lead")} className={`${inputBase} bg-light-surface-container-lowest font-body text-body-md`} />
-                </div>
+                  <div className="flex flex-col gap-gutter-xs">
+                    <label htmlFor="field-body" className={labelClass}>
+                      {t("KEY POINTS (EDITABLE)")}
+                    </label>
+                    <textarea
+                      id="field-body"
+                      rows={9}
+                      {...field("body")}
+                      className={`${inputBase} bg-light-surface-container-low font-mono text-mono-md leading-relaxed`}
+                    />
+                  </div>
 
-                <div className="flex flex-col gap-gutter-xs">
-                  <label htmlFor="field-body" className={labelClass}>
-                    {t("POINTS EXTRACTED BY AI (EDITABLE)")}
-                  </label>
-                  <textarea
-                    id="field-body"
-                    rows={7}
-                    {...field("body")}
-                    className={`${inputBase} bg-light-surface-container-low font-mono text-mono-md leading-relaxed`}
-                  />
-                </div>
-
-                <div className="pt-gutter-md border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-gutter-md">
-                  <span className="font-mono text-label-sm text-light-on-surface-variant">{t("Edits are saved to the draft before publishing")}</span>
-                  <button
-                    type="submit"
-                    disabled={!selected}
-                    className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm bg-light-surface-container-lowest text-light-on-surface rounded border border-light-outline-variant hover:bg-light-surface-container-low transition-colors duration-state-change"
-                  >
-                    <Icon name="save" className="text-title-md" />
-                    <span className="font-label text-label-lg">{t("Save draft")}</span>
-                  </button>
-                </div>
-              </form>
+                  <div className="pt-gutter-md border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-gutter-md">
+                    <span className="font-mono text-label-sm text-light-on-surface-variant">
+                      {t(isLive ? "Saving here updates the published page." : "Saving doesn't publish — only “Approve” puts it live.")}
+                    </span>
+                    <button type="submit" disabled={busy} className={ghostButton}>
+                      <Icon name="save" className="text-title-md" />
+                      <span className="font-label text-label-lg">{t("Save")}</span>
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <p className="p-gutter-xl font-body text-body-md text-light-on-surface-variant text-center">{t("Select or create a draft.")}</p>
+              )}
             </section>
           </div>
         </div>

@@ -1,4 +1,6 @@
-export type Stage = "Seed" | "Growing" | "Evergreen";
+// Stored values (the drafts table checks them), so they stay in Portuguese; show them through STAGE_EN.
+export type Stage = "Semente" | "Em Cultivo" | "Perene";
+export const STAGE_EN: Record<Stage, string> = { Semente: "Seed", "Em Cultivo": "Growing", Perene: "Evergreen" };
 
 export type Entry = {
   slug: string;
@@ -19,6 +21,8 @@ export type Entry = {
   findings?: { label: string; text: string }[];
   skills?: string[];
   books?: { title: string; author: string }[];
+  /** Free-text points from an approved editorial draft. */
+  body?: string;
 };
 
 export const entries: Entry[] = [
@@ -30,7 +34,7 @@ export const entries: Entry[] = [
       "The full flow: align, specify, break into tickets, implement with sub-agents, review by risk and turn errors into rules.",
     status: "ready",
     kicker: "Podcast Digest",
-    stage: "Evergreen",
+    stage: "Perene",
     origin: "Podcast · Matt Pocock × NetworkChuck",
     facts: [{ label: "SMART ZONE", value: "≤ 150k tokens" }],
     lead: "AI is excellent at the tactical — solving today's problem — and terrible at the strategic, which is keeping code healthy in the long run. The human job is now the strategic layer.",

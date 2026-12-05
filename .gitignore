@@ -6,3 +6,6 @@
 *.pid
 *.tmp
 .node_modules.lock
+.dev.vars
+.wrangler/
+dist/
