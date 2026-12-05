@@ -123,7 +123,7 @@ function Fontes() {
                 key={source.title}
                 to={source.link.to}
                 params={source.link.params}
-                className="group h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md hover:border-light-primary hover:bg-light-surface-container-low transition-colors duration-state-change"
+                className="group h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md hover:bg-light-surface-container-low card-lift"
               >
                 <div className="flex flex-col gap-gutter-sm">
                   <header className="flex items-center justify-between gap-gutter-sm">
@@ -131,7 +131,7 @@ function Fontes() {
                       <Icon name={source.icon} className="text-label-lg" />
                       {source.kind}
                     </span>
-                    <Icon name="north_east" className="text-title-md text-light-on-surface-variant group-hover:text-light-primary" />
+                    <Icon name="north_east" className="nudge text-title-md text-light-on-surface-variant group-hover:text-light-primary" />
                   </header>
                   <h2 className="font-headline text-headline-md text-light-on-surface">{source.title}</h2>
                   <p className="font-body text-body-md text-light-on-surface-variant text-pretty">{source.body}</p>

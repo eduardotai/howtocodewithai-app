@@ -1,6 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useState } from "react";
-import { Icon, Shell, copyText, useFlash, type CmdConfig } from "@/components/shell";
+import { Icon, ReadingModeSwitch, Shell, copyText, useFlash, type CmdConfig } from "@/components/shell";
 import { getEntry, type Entry } from "@/lib/entries";
 
 export const Route = createFileRoute("/entries/$slug")({
@@ -111,6 +111,10 @@ function EntryPage() {
               </div>
             ))}
           </div>
+
+          <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md">
+            <ReadingModeSwitch />
+          </div>
         </aside>
 
         <article className="lg:col-span-9 flex flex-col gap-gutter-xl">
@@ -143,7 +147,7 @@ function EntryPage() {
                 {entry.steps.map((step, index) => (
                   <div
                     key={step.title}
-                    className="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm"
+                    className="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md card-lift p-gutter-lg flex flex-col gap-gutter-sm"
                   >
                     <div className="flex items-center justify-between gap-gutter-sm">
                       <span className="font-mono text-label-sm text-light-secondary">ETAPA {index + 1}</span>

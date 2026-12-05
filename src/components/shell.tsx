@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { Link, type LinkProps } from "@tanstack/react-router";
 
 export function Icon({ name, className = "" }: { name: string; className?: string }) {
@@ -38,6 +38,86 @@ export function Logo() {
   );
 }
 
+export type ReadingMode = "claro" | "sepia" | "escuro";
+
+export const READING_MODES: { key: ReadingMode; label: string; icon: string }[] = [
+  { key: "claro", label: "Claro", icon: "light_mode" },
+  { key: "sepia", label: "Sépia", icon: "auto_stories" },
+  { key: "escuro", label: "Escuro", icon: "dark_mode" },
+];
+
+// Same key the pre-paint script in __root.tsx reads.
+export const READING_MODE_KEY = "reading-mode";
+
+function subscribeMode(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
+}
+
+/** The reading mode lives on <html data-theme>, so every control on the page stays in sync. */
+export function useReadingMode() {
+  const mode = useSyncExternalStore(
+    subscribeMode,
+    () => (document.documentElement.dataset.theme as ReadingMode | undefined) ?? "claro",
+    () => "claro" as ReadingMode,
+  );
+  const setMode = (next: ReadingMode) => {
+    document.documentElement.dataset.theme = next;
+    try {
+      localStorage.setItem(READING_MODE_KEY, next);
+    } catch {}
+  };
+  return [mode, setMode] as const;
+}
+
+function ReadingModeButton() {
+  const [mode, setMode] = useReadingMode();
+  const index = READING_MODES.findIndex((m) => m.key === mode);
+  const current = READING_MODES[index];
+  const next = READING_MODES[(index + 1) % READING_MODES.length];
+  return (
+    <button
+      type="button"
+      onClick={() => setMode(next.key)}
+      aria-label={`Modo de leitura: ${current.label}. Mudar para ${next.label}`}
+      title={`Modo ${current.label} — clique para ${next.label}`}
+      className="inline-flex items-center justify-center size-9 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:border-light-primary hover:text-light-on-surface"
+    >
+      <Icon key={current.key} name={current.icon} className="text-title-lg anim-dialog" />
+    </button>
+  );
+}
+
+/** Labeled segmented control for long reads (the header has the compact cycling button). */
+export function ReadingModeSwitch() {
+  const [mode, setMode] = useReadingMode();
+  return (
+    <div className="flex flex-col gap-gutter-sm">
+      <span className="font-mono text-label-sm text-light-on-surface-variant">MODO DE LEITURA</span>
+      <div role="radiogroup" aria-label="Modo de leitura" className="grid grid-cols-3 gap-1 p-1 rounded bg-light-surface-container border border-light-outline-variant">
+        {READING_MODES.map((m) => (
+          <button
+            key={m.key}
+            type="button"
+            role="radio"
+            aria-checked={mode === m.key}
+            onClick={() => setMode(m.key)}
+            className={`inline-flex flex-col items-center gap-0.5 py-gutter-xs rounded-sm font-label text-label-sm ${
+              mode === m.key
+                ? "bg-light-surface-container-lowest text-light-on-surface shadow-[var(--shadow-card-hover)]"
+                : "text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-high"
+            }`}
+          >
+            <Icon name={m.icon} className="text-title-md" />
+            {m.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export type NavKey = "sinteses" | "fontes" | "skills" | "jardim";
 
 const NAV: { key: NavKey; label: string; to: LinkProps["to"] }[] = [
@@ -69,13 +149,13 @@ function CommandModal({ config, open, onClose }: { config: CmdConfig; open: bool
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 bg-light-scrim/40 flex items-start justify-center pt-24 px-gutter-md"
+      className="anim-scrim fixed inset-0 z-50 bg-light-scrim/40 backdrop-blur-[2px] flex items-start justify-center pt-24 px-gutter-md"
       role="dialog"
       aria-modal="true"
       aria-labelledby="cmd-title"
       onClick={(event) => event.target === event.currentTarget && onClose()}
     >
-      <div className="w-full max-w-lg bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+      <div className="anim-dialog w-full max-w-lg bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden shadow-[0_24px_64px_-16px_rgb(0_0_0/0.35)]">
         <div className="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm border-b border-light-outline-variant">
           <Icon name="search" className="text-title-md text-light-on-surface-variant" />
           <input
@@ -127,7 +207,7 @@ function CommandModal({ config, open, onClose }: { config: CmdConfig; open: bool
 
 function SiteHeader({ active, onSearch }: { active?: NavKey; onSearch: () => void }) {
   return (
-    <header className="sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant">
+    <header className="sticky top-0 z-30 bg-light-surface/85 backdrop-blur-md backdrop-saturate-150 border-b border-light-outline-variant">
       <div className="max-w-[1200px] mx-auto px-gutter-md md:px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
         <div className="flex items-center gap-gutter-xl">
           <Link
@@ -143,10 +223,10 @@ function SiteHeader({ active, onSearch }: { active?: NavKey; onSearch: () => voi
               <Link
                 key={item.key}
                 to={item.to}
-                className={`font-label text-label-lg transition-colors duration-state-change ${
+                className={`relative py-1 font-label text-label-lg after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-current after:origin-left after:transition-transform after:duration-300 after:ease-surface-enter ${
                   item.key === active
-                    ? "text-light-on-surface hover:text-light-secondary"
-                    : "text-light-on-surface-variant hover:text-light-on-surface"
+                    ? "text-light-on-surface hover:text-light-secondary after:scale-x-100"
+                    : "text-light-on-surface-variant hover:text-light-on-surface after:scale-x-0 hover:after:scale-x-100"
                 }`}
               >
                 {item.label}
@@ -156,6 +236,7 @@ function SiteHeader({ active, onSearch }: { active?: NavKey; onSearch: () => voi
         </div>
 
         <div className="flex items-center gap-gutter-sm shrink-0">
+          <ReadingModeButton />
           <button
             type="button"
             onClick={onSearch}

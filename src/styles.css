@@ -137,3 +137,170 @@
     vertical-align: middle;
   }
 }
+
+/* ── Reading modes ─────────────────────────────────────────────────────────
+   The whole palette is CSS variables, so a mode just re-points them on <html>.
+   "claro" is the @theme default above; the inline script in __root.tsx sets
+   data-theme before first paint so there is no flash. */
+:root {
+  color-scheme: light;
+  --shadow-color: 11 44 38;
+  --shadow-card: 0 1px 2px rgb(var(--shadow-color) / 0.04);
+  --shadow-card-hover: 0 2px 4px rgb(var(--shadow-color) / 0.04), 0 12px 28px -8px rgb(var(--shadow-color) / 0.16);
+  --shadow-button-hover: 0 6px 16px -6px rgb(var(--shadow-color) / 0.45);
+}
+
+:root[data-theme="sepia"] {
+  --color-light-background: #f4ecd8;
+  --color-light-surface: #f4ecd8;
+  --color-light-surface-dim: #d6cab0;
+  --color-light-surface-container-lowest: #faf5e8;
+  --color-light-surface-container-low: #efe5cd;
+  --color-light-surface-container: #e9dec3;
+  --color-light-surface-container-high: #e3d7ba;
+  --color-light-surface-container-highest: #ddd0b2;
+  --color-light-on-background: #3b2f22;
+  --color-light-on-surface: #3b2f22;
+  --color-light-surface-variant: #e3d7ba;
+  --color-light-on-surface-variant: #5e4e3b;
+  --color-light-outline: #8a7a63;
+  --color-light-outline-variant: #d3c4a4;
+  --shadow-color: 74 52 24;
+}
+
+:root[data-theme="escuro"] {
+  color-scheme: dark;
+  --color-light-primary: #a7d0c6;
+  --color-light-on-primary: #0b2c26;
+  --color-light-primary-container: #c4e9df;
+  --color-light-on-primary-container: #0b2c26;
+  --color-light-secondary: #ffb59c;
+  --color-light-on-secondary: #5c1900;
+  --color-light-secondary-container: #7d2c0e;
+  --color-light-on-secondary-container: #ffdbcf;
+  --color-light-error: #ffb4ab;
+  --color-light-on-error: #690005;
+  --color-light-error-container: #4a1512;
+  --color-light-on-error-container: #ffdad6;
+  --color-light-background: #121413;
+  --color-light-on-background: #e4e2df;
+  --color-light-surface: #121413;
+  --color-light-surface-dim: #121413;
+  --color-light-surface-container-lowest: #191c1b;
+  --color-light-surface-container-low: #1e2120;
+  --color-light-surface-container: #242726;
+  --color-light-surface-container-high: #2b2e2d;
+  --color-light-surface-container-highest: #333635;
+  --color-light-on-surface: #e4e2df;
+  --color-light-surface-variant: #414846;
+  --color-light-on-surface-variant: #b9c0bd;
+  --color-light-outline: #8b9390;
+  --color-light-outline-variant: #353b39;
+  --color-light-inverse-surface: #e4e2df;
+  --color-light-inverse-on-surface: #30312f;
+  --shadow-color: 0 0 0;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-card-hover: 0 2px 4px rgb(0 0 0 / 0.3), 0 16px 32px -10px rgb(0 0 0 / 0.6);
+  --shadow-button-hover: 0 6px 18px -6px rgb(167 208 198 / 0.35);
+}
+
+/* Illustrations are hand-inked in light-mode hex; re-tone them per mode instead of redrawing. */
+:root[data-theme="escuro"] svg[role="img"] {
+  filter: invert(0.88) hue-rotate(180deg);
+}
+:root[data-theme="sepia"] svg[role="img"] {
+  filter: sepia(0.3);
+}
+
+/* ── Motion ────────────────────────────────────────────────────────────────
+   Unlayered on purpose: it must win over Tailwind's `transition-colors`
+   utilities so every link/button also eases shadow and transform. */
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  transition: background-color 300ms var(--ease-surface-enter), color 300ms var(--ease-surface-enter);
+}
+
+:where(a, button, [role="button"], input, textarea, select, summary, kbd) {
+  transition-property: color, background-color, border-color, outline-color, text-decoration-color, box-shadow, transform, opacity;
+  transition-duration: 200ms;
+  transition-timing-function: var(--ease-surface-enter);
+}
+
+:where(a, button, [role="button"]):focus-visible {
+  outline: 2px solid var(--color-light-primary);
+  outline-offset: 2px;
+}
+
+/* Primary buttons rise a hair and cast a tinted shadow; every button presses in. */
+:where(a, button).bg-light-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-button-hover);
+}
+:where(a, button, [role="button"]):not(:disabled):active {
+  transform: translateY(0) scale(0.98);
+  transition-duration: 80ms;
+}
+
+/* Clickable / content cards: lift, deepen the shadow, sharpen the border. */
+.card-lift {
+  box-shadow: var(--shadow-card);
+  transition-property: transform, box-shadow, border-color, background-color;
+  transition-duration: 320ms;
+  transition-timing-function: var(--ease-surface-enter);
+}
+.card-lift:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-card-hover);
+  border-color: color-mix(in srgb, var(--color-light-primary) 45%, var(--color-light-outline-variant));
+}
+.card-lift:active {
+  transform: translateY(-1px) scale(0.995);
+}
+
+/* The ↗ arrow inside a card drifts toward where it points. */
+.group .nudge {
+  transition: transform 320ms var(--ease-surface-enter), color 200ms ease-out;
+}
+.group:hover .nudge {
+  transform: translate(3px, -3px);
+}
+
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+@keyframes scrim-in {
+  from { opacity: 0; }
+}
+@keyframes dialog-in {
+  from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+}
+
+main {
+  animation: page-in 480ms var(--ease-surface-enter) both;
+}
+.anim-scrim {
+  animation: scrim-in 200ms ease-out both;
+}
+.anim-dialog {
+  animation: dialog-in 260ms var(--ease-surface-enter) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+  .card-lift:hover,
+  .group:hover .nudge,
+  :where(a, button).bg-light-primary:hover {
+    transform: none;
+  }
+}

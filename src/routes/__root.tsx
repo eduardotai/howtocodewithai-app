@@ -1,13 +1,17 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
+import { READING_MODE_KEY } from "@/components/shell";
 import appCss from "../styles.css?url";
+
+// Runs before first paint so a saved (or system-dark) reading mode never flashes the light palette.
+const READING_MODE_SCRIPT = `try{var m=localStorage.getItem(${JSON.stringify(READING_MODE_KEY)});if(m!=="claro"&&m!=="sepia"&&m!=="escuro")m=matchMedia("(prefers-color-scheme: dark)").matches?"escuro":"claro";document.documentElement.dataset.theme=m}catch(e){}`;
 
 const APP_NAME = "howtocodewithai.app";
 
 // Material Symbols is subset to the icons the site uses: add a name here when you use a new icon (list must stay alphabetical).
 const ICONS =
-  "account_tree,arrow_back,arrow_forward,article,autorenew,cancel,check,check_circle,close,content_copy,description,eco,forum,groups,lightbulb,menu_book,mic,north_east,podcasts,route,save,science,search,shield,smart_toy,spa,terminal,view_agenda";
+  "account_tree,arrow_back,arrow_forward,article,auto_stories,autorenew,cancel,check,check_circle,close,content_copy,dark_mode,description,eco,forum,groups,light_mode,lightbulb,menu_book,mic,north_east,podcasts,route,save,science,search,shield,smart_toy,spa,terminal,view_agenda";
 
 export const Route = createRootRoute({
   head: () => ({
@@ -42,6 +46,7 @@ export const Route = createRootRoute({
   component: () => (
     <html lang="pt-BR" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: READING_MODE_SCRIPT }} />
         <HeadContent />
       </head>
       <body className="bg-light-surface text-light-on-surface font-body antialiased selection:bg-light-secondary-container selection:text-light-on-secondary-container">
