@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { CatalogHero, FilterChips } from "@/components/catalog";
 import { Shell, copyText, useFlash, type CmdConfig } from "@/components/shell";
+import { useLang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/skills")({
   head: () => ({ meta: [{ title: "Skills — howtocodewithai.app" }] }),
@@ -11,92 +12,93 @@ export const Route = createFileRoute("/skills")({
 type Cat = "todas" | "planejamento" | "execucao" | "revisao";
 
 const CATS: { key: Cat; label: string }[] = [
-  { key: "todas", label: "Todas (6)" },
-  { key: "planejamento", label: "Planejamento" },
-  { key: "execucao", label: "Execução" },
-  { key: "revisao", label: "Revisão & Retro" },
+  { key: "todas", label: "All (6)" },
+  { key: "planejamento", label: "Planning" },
+  { key: "execucao", label: "Execution" },
+  { key: "revisao", label: "Review & Retro" },
 ];
 
 const CAT_LABEL: Record<Cat, string> = {
   todas: "",
-  planejamento: "Planejamento",
-  execucao: "Execução",
-  revisao: "Revisão & Retro",
+  planejamento: "Planning",
+  execucao: "Execution",
+  revisao: "Review & Retro",
 };
 
 const SKILLS: { cmd: string; cat: Cat; title: string; body: string; prompt: string; step: string }[] = [
   {
     cmd: "/grill-with-docs",
     cat: "planejamento",
-    title: "Alinhamento com Docs e ADRs",
-    body: "Obriga o agente a ler o glossário e as decisões de arquitetura antes de sugerir qualquer código.",
-    prompt: "Leia docs/glossary.md e docs/adr/*.md. Faça perguntas sobre ambiguidades antes de propor plano ou código.",
-    step: "Etapa 1 do Loop",
+    title: "Alignment with Docs and ADRs",
+    body: "Forces the agent to read the glossary and architecture decisions before suggesting any code.",
+    prompt: "Read docs/glossary.md and docs/adr/*.md. Ask about ambiguities before proposing a plan or code.",
+    step: "Loop step 1",
   },
   {
     cmd: "/to-spec",
     cat: "planejamento",
-    title: "Conversa para Especificação",
-    body: "Consolida decisões em um contrato Markdown com critérios de aceite e escopo negativo explícito.",
-    prompt: "Transforme nossa discussão em spec.md com: Objetivo, Critérios de Aceitação, Fora de Escopo e Riscos.",
-    step: "Etapa 2 do Loop",
+    title: "Conversation to Spec",
+    body: "Consolidates decisions into a Markdown contract with acceptance criteria and explicit out-of-scope items.",
+    prompt: "Turn our discussion into spec.md with: Goal, Acceptance Criteria, Out of Scope and Risks.",
+    step: "Loop step 2",
   },
   {
     cmd: "/implement-spec",
     cat: "execucao",
-    title: "Implementação na Smart Zone",
-    body: "Executa um ticket isolado em worktree dedicado, mantendo o contexto abaixo de 150k tokens.",
-    prompt: "Implemente apenas o Ticket #2 da spec.md. Não altere módulos fora do escopo e valide com os testes da interface.",
-    step: "Etapas 3 e 4",
+    title: "Implementation in the Smart Zone",
+    body: "Runs a single ticket in a dedicated worktree, keeping context under 150k tokens.",
+    prompt: "Implement only Ticket #2 from spec.md. Do not touch modules outside the scope and validate with the interface tests.",
+    step: "Steps 3 and 4",
   },
   {
     cmd: "/code-review",
     cat: "revisao",
-    title: "Review por Merge Danger",
-    body: "Classifica alterações por reversibilidade (porta de mão única vs mão dupla) e raio de impacto.",
-    prompt: "Revise este diff focando em: 1) decisões irreversíveis (DB/API pública), 2) raio de impacto e 3) desvios da spec.md.",
-    step: "Etapa 5 do Loop",
+    title: "Review by Merge Danger",
+    body: "Classifies changes by reversibility (one-way vs two-way door) and blast radius.",
+    prompt: "Review this diff focusing on: 1) irreversible decisions (DB/public API), 2) blast radius and 3) deviations from spec.md.",
+    step: "Loop step 5",
   },
   {
     cmd: "/retro",
     cat: "revisao",
-    title: "Erro Recorrente para Regra",
-    body: "Converte falhas repetidas em regras de lint, tipos estritos ou testes permanentes no repositório.",
-    prompt: "Com base nos comentários deste PR, proponha uma regra de ESLint, tipo TypeScript ou teste que impeça o erro de voltar.",
-    step: "Etapa 6 do Loop",
+    title: "Recurring Error to Rule",
+    body: "Turns repeated failures into lint rules, stricter types or permanent tests in the repo.",
+    prompt: "Based on this PR's comments, propose an ESLint rule, TypeScript type or test that keeps the error from coming back.",
+    step: "Loop step 6",
   },
   {
     cmd: "/improve-codebase-architecture",
     cat: "execucao",
-    title: "Módulos Profundos",
-    body: "Identifica módulos rasos e entrelaçados para consolidá-los atrás de uma interface estreita e testável.",
-    prompt: "Mapeie onde há acoplamento excessivo nesta pasta e sugira como unir em um módulo profundo com interface mínima.",
-    step: "Saúde de Longo Prazo",
+    title: "Deep Modules",
+    body: "Finds shallow, tangled modules to consolidate them behind a narrow, testable interface.",
+    prompt: "Map where there is excessive coupling in this folder and suggest how to merge it into a deep module with a minimal interface.",
+    step: "Long-term Health",
   },
 ];
 
 const SKILLS_CMD: CmdConfig = {
-  placeholder: "Buscar skills ou entradas...",
-  heading: "NAVEGAÇÃO RÁPIDA",
+  placeholder: "Search skills or entries...",
+  heading: "QUICK NAVIGATION",
   links: [
-    { label: "Hub Inicial", meta: "Início", to: "/" },
-    { label: "Como codar de verdade com IA", meta: "Perene", accent: true, to: "/entries/$slug", params: { slug: "matt-pocock-networkchuck" } },
-    { label: "Jardim Digital", meta: "Notas", to: "/jardim" },
+    { label: "Home Hub", meta: "Home", to: "/" },
+    { label: "How to really code with AI", meta: "Evergreen", accent: true, to: "/entries/$slug", params: { slug: "matt-pocock-networkchuck" } },
+    { label: "Digital Garden", meta: "Notes", to: "/jardim" },
   ],
 };
 
 function Skills() {
   const [cat, setCat] = useState<Cat>("todas");
   const [copied, flashCopied] = useFlash();
+  const { t } = useLang();
 
   return (
     <Shell active="skills" cmd={SKILLS_CMD} footerBordered>
       <CatalogHero
-        kicker="Skills & Prompts do Repositório"
-        title="Comandos reutilizáveis para cada etapa do ciclo."
-        lead="Copie os prompts estruturados das seis skills centrais usadas no método Matt Pocock × NetworkChuck para manter o código legível no longo prazo."
+        kicker="Repository Skills & Prompts"
+        title="Reusable commands for every step of the cycle."
+        lead="Copy the structured prompts from the six core skills used in the Matt Pocock × NetworkChuck method to keep code readable in the long run."
       >
-        <FilterChips label="Filtrar skills por fase" value={cat} onChange={setCat} options={CATS} />
+        <FilterChips label="Filter skills by phase" value={cat} onChange={setCat} options={CATS} />
       </CatalogHero>
 
       <section className="bg-light-surface-container-low">
@@ -110,25 +112,25 @@ function Skills() {
                 <div className="flex flex-col gap-gutter-sm">
                   <header className="flex items-center justify-between gap-gutter-sm">
                     <span className="font-mono text-label-sm text-light-secondary break-all">{skill.cmd}</span>
-                    <span className="font-mono text-label-sm text-light-on-surface-variant shrink-0">{CAT_LABEL[skill.cat]}</span>
+                    <span className="font-mono text-label-sm text-light-on-surface-variant shrink-0">{t(CAT_LABEL[skill.cat])}</span>
                   </header>
-                  <h2 className="font-headline text-headline-md text-light-on-surface">{skill.title}</h2>
-                  <p className="font-body text-body-md text-light-on-surface-variant text-pretty">{skill.body}</p>
+                  <h2 className="font-headline text-headline-md text-light-on-surface">{t(skill.title)}</h2>
+                  <p className="font-body text-body-md text-light-on-surface-variant text-pretty">{t(skill.body)}</p>
                   <pre className="font-mono text-mono-md text-light-on-surface bg-light-surface-container-low p-gutter-md rounded border border-light-outline-variant whitespace-pre-wrap">
-                    {skill.prompt}
+                    {t(skill.prompt)}
                   </pre>
                 </div>
                 <footer className="pt-gutter-sm border-t border-light-outline-variant flex items-center justify-between gap-gutter-sm">
-                  <span className="font-mono text-label-sm text-light-on-surface-variant">{skill.step}</span>
+                  <span className="font-mono text-label-sm text-light-on-surface-variant">{t(skill.step)}</span>
                   <button
                     type="button"
                     onClick={() => {
-                      copyText(skill.prompt);
+                      copyText(t(skill.prompt));
                       flashCopied(skill.cmd);
                     }}
                     className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm bg-light-surface-container-lowest text-light-on-surface rounded border border-light-outline-variant hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change"
                   >
-                    <span className="font-label text-label-lg">{copied === skill.cmd ? "Copiado!" : "Copiar prompt"}</span>
+                    <span className="font-label text-label-lg">{t(copied === skill.cmd ? "Copied!" : "Copy prompt")}</span>
                   </button>
                 </footer>
               </article>

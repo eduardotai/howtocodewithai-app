@@ -2,36 +2,37 @@ import { createFileRoute, Link, type LinkProps } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { CatalogHero, FilterChips } from "@/components/catalog";
 import { Icon, Shell, type CmdConfig } from "@/components/shell";
+import { useLang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/jardim")({
-  head: () => ({ meta: [{ title: "Jardim Digital — howtocodewithai.app" }] }),
+  head: () => ({ meta: [{ title: "Digital Garden — howtocodewithai.app" }] }),
   component: Jardim,
 });
 
 type Stage = "todos" | "perene" | "cultivo" | "semente";
 
 const STAGES: { key: Stage; label: ReactNode }[] = [
-  { key: "todos", label: <span>Todas as notas (6)</span> },
-  { key: "perene", label: <StageLabel icon="eco" text="Perene" /> },
-  { key: "cultivo", label: <StageLabel icon="spa" text="Em Cultivo" /> },
-  { key: "semente", label: <StageLabel icon="lightbulb" text="Semente" /> },
+  { key: "todos", label: "All notes (6)" },
+  { key: "perene", label: <StageLabel icon="eco" text="Evergreen" /> },
+  { key: "cultivo", label: <StageLabel icon="spa" text="Growing" /> },
+  { key: "semente", label: <StageLabel icon="lightbulb" text="Seed" /> },
 ];
 
 const STAGE_META = {
-  perene: { icon: "eco", label: "Perene" },
-  cultivo: { icon: "spa", label: "Em Cultivo" },
-  semente: { icon: "lightbulb", label: "Semente" },
+  perene: { icon: "eco", label: "Evergreen" },
+  cultivo: { icon: "spa", label: "Growing" },
+  semente: { icon: "lightbulb", label: "Seed" },
 } as const;
 
 const ENTRY = { to: "/entries/$slug", params: { slug: "matt-pocock-networkchuck" } } as const;
 
 const NOTES: { stage: Exclude<Stage, "todos">; topic: string; title: string; link: { to: NonNullable<LinkProps["to"]>; params?: Record<string, string> } }[] = [
-  { stage: "perene", topic: "Matt Pocock × NetworkChuck", title: "Como codar de verdade com IA", link: ENTRY },
-  { stage: "perene", topic: "Arquitetura & Contexto", title: "Módulos profundos com interface estreita", link: ENTRY },
-  { stage: "cultivo", topic: "O Método", title: "Por que 150 mil tokens definem a smart zone", link: { to: "/fontes" } },
-  { stage: "cultivo", topic: "Revisão & Testes", title: "Review por merge danger: portas de mão única vs mão dupla", link: ENTRY },
-  { stage: "semente", topic: "Agentes & Worktrees", title: "Sub-agentes paralelos sem conflitos de merge", link: { to: "/skills" } },
-  { stage: "semente", topic: "Open Source", title: "Issues com evidência reproduzível valem mais que PRs gerados em lote", link: ENTRY },
+  { stage: "perene", topic: "Matt Pocock × NetworkChuck", title: "How to really code with AI", link: ENTRY },
+  { stage: "perene", topic: "Architecture & Context", title: "Deep modules with a narrow interface", link: ENTRY },
+  { stage: "cultivo", topic: "The Method", title: "Why 150k tokens define the smart zone", link: { to: "/fontes" } },
+  { stage: "cultivo", topic: "Review & Testing", title: "Review by merge danger: one-way vs two-way doors", link: ENTRY },
+  { stage: "semente", topic: "Agents & Worktrees", title: "Parallel sub-agents without merge conflicts", link: { to: "/skills" } },
+  { stage: "semente", topic: "Open Source", title: "Issues with reproducible evidence beat batch-generated PRs", link: ENTRY },
 ];
 
 const BOOKS = [
@@ -41,35 +42,37 @@ const BOOKS = [
 ];
 
 const JARDIM_CMD: CmdConfig = {
-  placeholder: "Buscar notas do jardim...",
-  heading: "NAVEGAÇÃO RÁPIDA",
+  placeholder: "Search garden notes...",
+  heading: "QUICK NAVIGATION",
   links: [
-    { label: "Hub Inicial", meta: "Início", to: "/" },
-    { label: "Como codar de verdade com IA", meta: "Perene", accent: true, ...ENTRY },
-    { label: "O Método (6 etapas)", meta: "Fluxo", to: "/fontes" },
+    { label: "Home Hub", meta: "Home", to: "/" },
+    { label: "How to really code with AI", meta: "Evergreen", accent: true, ...ENTRY },
+    { label: "The Method (6 steps)", meta: "Workflow", to: "/fontes" },
   ],
 };
 
 function StageLabel({ icon, text }: { icon: string; text: string }) {
+  const { t } = useLang();
   return (
     <>
       <Icon name={icon} className="text-title-md" />
-      <span>{text}</span>
+      <span>{t(text)}</span>
     </>
   );
 }
 
 function Jardim() {
   const [stage, setStage] = useState<Stage>("todos");
+  const { t } = useLang();
 
   return (
     <Shell active="jardim" cmd={JARDIM_CMD}>
       <CatalogHero
-        kicker="Arquivo Vivo de Notas"
-        title="Jardim Digital"
-        lead="Ensaios e notas técnicas organizados pelo grau de maturidade — de ideias recém-plantadas a práticas consolidadas em produção."
+        kicker="Living Notes Archive"
+        title="Digital Garden"
+        lead="Essays and technical notes organized by maturity — from freshly planted ideas to practices proven in production."
       >
-        <FilterChips label="Filtrar por estágio do jardim" value={stage} onChange={setStage} options={STAGES} />
+        <FilterChips label="Filter by garden stage" value={stage} onChange={setStage} options={STAGES} />
       </CatalogHero>
 
       <section className="bg-light-surface-container-low border-b border-light-outline-variant">
@@ -86,12 +89,12 @@ function Jardim() {
                   <div className="flex flex-wrap items-center gap-gutter-sm">
                     <span className="inline-flex items-center gap-gutter-xs font-mono text-label-sm text-light-secondary">
                       <Icon name={STAGE_META[note.stage].icon} className="text-label-lg" />
-                      {STAGE_META[note.stage].label}
+                      {t(STAGE_META[note.stage].label)}
                     </span>
-                    <span className="font-mono text-label-sm text-light-on-surface-variant">{note.topic}</span>
+                    <span className="font-mono text-label-sm text-light-on-surface-variant">{t(note.topic)}</span>
                   </div>
                   <h2 className="font-headline text-headline-md text-light-on-surface group-hover:text-light-primary transition-colors duration-state-change">
-                    {note.title}
+                    {t(note.title)}
                   </h2>
                 </div>
                 <Icon name="north_east" className="nudge text-title-md text-light-on-surface-variant group-hover:text-light-primary shrink-0" />
@@ -104,8 +107,8 @@ function Jardim() {
       <section className="border-b border-light-outline-variant">
         <div className="max-w-[1200px] mx-auto px-gutter-md md:px-gutter-lg py-gutter-xl flex flex-col gap-gutter-lg">
           <div className="flex flex-col gap-gutter-xs">
-            <span className="font-mono text-label-sm text-light-secondary uppercase tracking-wider">Estante Fundamental</span>
-            <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface">Livros que sustentam a camada estratégica</h2>
+            <span className="font-mono text-label-sm text-light-secondary uppercase tracking-wider">{t("Essential Shelf")}</span>
+            <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface">{t("Books that support the strategic layer")}</h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">

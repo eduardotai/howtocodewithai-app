@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { Link, type LinkProps } from "@tanstack/react-router";
+import { useLang } from "@/lib/i18n";
 
 export function Icon({ name, className = "" }: { name: string; className?: string }) {
   return (
@@ -9,7 +10,7 @@ export function Icon({ name, className = "" }: { name: string; className?: strin
   );
 }
 
-/** Swaps a label for `done` for a moment (the "Copiado!" / "Inscrito ✓" feedback in the design). */
+/** Swaps a label for `done` for a moment (the "Copied!" / "Subscribed ✓" feedback in the design). */
 export function useFlash(ms = 1600) {
   const [flashed, setFlashed] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -41,9 +42,9 @@ export function Logo() {
 export type ReadingMode = "claro" | "sepia" | "escuro";
 
 export const READING_MODES: { key: ReadingMode; label: string; icon: string }[] = [
-  { key: "claro", label: "Claro", icon: "light_mode" },
-  { key: "sepia", label: "Sépia", icon: "auto_stories" },
-  { key: "escuro", label: "Escuro", icon: "dark_mode" },
+  { key: "claro", label: "Light", icon: "light_mode" },
+  { key: "sepia", label: "Sepia", icon: "auto_stories" },
+  { key: "escuro", label: "Dark", icon: "dark_mode" },
 ];
 
 // Same key the pre-paint script in __root.tsx reads.
@@ -71,7 +72,33 @@ export function useReadingMode() {
   return [mode, setMode] as const;
 }
 
+/** EN ⇄ PT-BR toggle; the label shows both so it reads as a switch, not a link. */
+export function LanguageButton() {
+  const { lang, setLang } = useLang();
+  const pt = lang === "pt";
+  return (
+    <button
+      type="button"
+      onClick={() => setLang(pt ? "en" : "pt")}
+      aria-label={pt ? "Idioma: Português (Brasil). Mudar para inglês" : "Language: English (US). Switch to Portuguese"}
+      title={pt ? "Mudar para inglês" : "Switch to Portuguese"}
+      className="inline-flex items-center h-9 px-gutter-sm gap-1 rounded border border-light-outline-variant bg-light-surface-container-lowest font-mono text-label-sm hover:border-light-primary"
+    >
+      <span className={pt ? "text-light-on-surface" : "text-light-on-surface-variant opacity-60"}>
+        PT<span className="hidden sm:inline">-BR</span>
+      </span>
+      <span className="text-light-outline-variant" aria-hidden="true">
+        /
+      </span>
+      <span className={pt ? "text-light-on-surface-variant opacity-60" : "text-light-on-surface"}>
+        EN<span className="hidden sm:inline">-US</span>
+      </span>
+    </button>
+  );
+}
+
 function ReadingModeButton() {
+  const { t } = useLang();
   const [mode, setMode] = useReadingMode();
   const index = READING_MODES.findIndex((m) => m.key === mode);
   const current = READING_MODES[index];
@@ -80,8 +107,8 @@ function ReadingModeButton() {
     <button
       type="button"
       onClick={() => setMode(next.key)}
-      aria-label={`Modo de leitura: ${current.label}. Mudar para ${next.label}`}
-      title={`Modo ${current.label} — clique para ${next.label}`}
+      aria-label={`${t("Reading mode")}: ${t(current.label)} → ${t(next.label)}`}
+      title={`${t("Reading mode")}: ${t(current.label)} → ${t(next.label)}`}
       className="inline-flex items-center justify-center size-9 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:border-light-primary hover:text-light-on-surface"
     >
       <Icon key={current.key} name={current.icon} className="text-title-lg anim-dialog" />
@@ -91,11 +118,12 @@ function ReadingModeButton() {
 
 /** Labeled segmented control for long reads (the header has the compact cycling button). */
 export function ReadingModeSwitch() {
+  const { t } = useLang();
   const [mode, setMode] = useReadingMode();
   return (
     <div className="flex flex-col gap-gutter-sm">
-      <span className="font-mono text-label-sm text-light-on-surface-variant">MODO DE LEITURA</span>
-      <div role="radiogroup" aria-label="Modo de leitura" className="grid grid-cols-3 gap-1 p-1 rounded bg-light-surface-container border border-light-outline-variant">
+      <span className="font-mono text-label-sm text-light-on-surface-variant">{t("READING MODE")}</span>
+      <div role="radiogroup" aria-label={t("Reading mode")} className="grid grid-cols-3 gap-1 p-1 rounded bg-light-surface-container border border-light-outline-variant">
         {READING_MODES.map((m) => (
           <button
             key={m.key}
@@ -110,7 +138,7 @@ export function ReadingModeSwitch() {
             }`}
           >
             <Icon name={m.icon} className="text-title-md" />
-            {m.label}
+            {t(m.label)}
           </button>
         ))}
       </div>
@@ -121,10 +149,10 @@ export function ReadingModeSwitch() {
 export type NavKey = "sinteses" | "fontes" | "skills" | "jardim";
 
 const NAV: { key: NavKey; label: string; to: LinkProps["to"] }[] = [
-  { key: "sinteses", label: "Sínteses", to: "/" },
-  { key: "fontes", label: "Fontes", to: "/fontes" },
+  { key: "sinteses", label: "Digests", to: "/" },
+  { key: "fontes", label: "Sources", to: "/fontes" },
   { key: "skills", label: "Skills", to: "/skills" },
-  { key: "jardim", label: "Jardim Digital", to: "/jardim" },
+  { key: "jardim", label: "Digital Garden", to: "/jardim" },
 ];
 
 export type CmdLink = {
@@ -142,9 +170,10 @@ const cmdLinkClass =
   "cmd-link flex items-center justify-between px-gutter-sm py-gutter-xs rounded hover:bg-light-surface-container-low text-light-on-surface font-body text-body-md";
 
 function CommandModal({ config, open, onClose }: { config: CmdConfig; open: boolean; onClose: () => void }) {
+  const { t } = useLang();
   const [query, setQuery] = useState("");
   const needle = query.trim().toLowerCase();
-  const links = config.links.filter((link) => link.label.toLowerCase().includes(needle));
+  const links = config.links.filter((link) => t(link.label).toLowerCase().includes(needle));
 
   if (!open) return null;
   return (
@@ -163,26 +192,26 @@ function CommandModal({ config, open, onClose }: { config: CmdConfig; open: bool
             type="text"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder={config.placeholder}
+            placeholder={t(config.placeholder)}
             className="w-full bg-transparent border-0 focus:ring-0 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant"
           />
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fechar busca"
+            aria-label={t("Close search")}
             className="font-mono text-label-sm px-gutter-xs py-0.5 rounded-sm bg-light-surface-container text-light-on-surface-variant border border-light-outline-variant"
           >
             ESC
           </button>
         </div>
         <div id="cmd-title" className="p-gutter-md flex flex-col gap-gutter-xs">
-          <span className="font-mono text-label-sm text-light-on-surface-variant">{config.heading}</span>
+          <span className="font-mono text-label-sm text-light-on-surface-variant">{t(config.heading)}</span>
           {links.map((link) => {
             const content = (
               <>
-                <span>{link.label}</span>
+                <span>{t(link.label)}</span>
                 <span className={`font-mono text-label-sm ${link.accent ? "text-light-secondary" : "text-light-on-surface-variant"}`}>
-                  {link.meta}
+                  {t(link.meta)}
                 </span>
               </>
             );
@@ -197,7 +226,7 @@ function CommandModal({ config, open, onClose }: { config: CmdConfig; open: bool
             );
           })}
           {links.length === 0 ? (
-            <p className="px-gutter-sm py-gutter-xs font-body text-body-md text-light-on-surface-variant">Nada encontrado.</p>
+            <p className="px-gutter-sm py-gutter-xs font-body text-body-md text-light-on-surface-variant">{t("Nothing found.")}</p>
           ) : null}
         </div>
       </div>
@@ -206,6 +235,7 @@ function CommandModal({ config, open, onClose }: { config: CmdConfig; open: bool
 }
 
 function SiteHeader({ active, onSearch }: { active?: NavKey; onSearch: () => void }) {
+  const { t } = useLang();
   return (
     <header className="sticky top-0 z-30 bg-light-surface/85 backdrop-blur-md backdrop-saturate-150 border-b border-light-outline-variant">
       <div className="max-w-[1200px] mx-auto px-gutter-md md:px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
@@ -215,10 +245,10 @@ function SiteHeader({ active, onSearch }: { active?: NavKey; onSearch: () => voi
             className="inline-flex items-center gap-gutter-sm group focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary rounded-sm"
           >
             <Logo />
-            <span className="font-headline text-title-lg text-light-on-surface tracking-tight">howtocodewithai.app</span>
+            <span className="hidden min-[480px]:inline font-headline text-title-lg text-light-on-surface tracking-tight">howtocodewithai.app</span>
           </Link>
 
-          <nav aria-label="Navegação principal" className="hidden md:flex items-center gap-gutter-lg">
+          <nav aria-label={t("Main navigation")} className="hidden md:flex items-center gap-gutter-lg">
             {NAV.map((item) => (
               <Link
                 key={item.key}
@@ -229,13 +259,14 @@ function SiteHeader({ active, onSearch }: { active?: NavKey; onSearch: () => voi
                     : "text-light-on-surface-variant hover:text-light-on-surface after:scale-x-0 hover:after:scale-x-100"
                 }`}
               >
-                {item.label}
+                {t(item.label)}
               </Link>
             ))}
           </nav>
         </div>
 
         <div className="flex items-center gap-gutter-sm shrink-0">
+          <LanguageButton />
           <ReadingModeButton />
           <button
             type="button"
@@ -243,7 +274,7 @@ function SiteHeader({ active, onSearch }: { active?: NavKey; onSearch: () => voi
             className="hidden sm:inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-xs bg-light-surface-container-lowest text-light-on-surface-variant rounded border border-light-outline-variant hover:border-light-primary hover:text-light-on-surface transition-colors duration-state-change ease-state-change"
           >
             <Icon name="search" className="text-title-md" />
-            <span className="font-label text-label-lg">Buscar no hub</span>
+            <span className="font-label text-label-lg">{t("Search the hub")}</span>
             <kbd className="font-mono text-label-sm px-gutter-xs py-0.5 rounded-sm bg-light-surface-container text-light-on-surface-variant border border-light-outline-variant">
               ⌘K
             </kbd>
@@ -254,7 +285,7 @@ function SiteHeader({ active, onSearch }: { active?: NavKey; onSearch: () => voi
             hash="guias"
             className="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm bg-light-primary text-light-on-primary rounded border border-light-primary hover:bg-light-primary-container transition-colors duration-state-change ease-state-change shrink-0"
           >
-            <span className="font-label text-label-lg">Ler sínteses</span>
+            <span className="font-label text-label-lg">{t("Read digests")}</span>
           </Link>
         </div>
       </div>
@@ -264,10 +295,11 @@ function SiteHeader({ active, onSearch }: { active?: NavKey; onSearch: () => voi
 
 function SiteFooter({ bordered, tagline }: { bordered?: boolean; tagline: string }) {
   const [done, flash] = useFlash(2400);
+  const { t } = useLang();
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     // shortcut: no newsletter provider is wired yet; the form only confirms visually, as in the Stitch mock.
-    flash("Inscrito ✓");
+    flash(t("Subscribed ✓"));
     event.currentTarget.reset();
   };
 
@@ -276,25 +308,25 @@ function SiteFooter({ bordered, tagline }: { bordered?: boolean; tagline: string
       <div className="max-w-[1200px] mx-auto px-gutter-md md:px-gutter-lg py-gutter-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-lg">
         <div className="flex flex-col gap-gutter-xs">
           <span className="font-headline text-title-lg text-light-on-surface">howtocodewithai.app</span>
-          <p className="font-body text-body-md text-light-on-surface-variant">{tagline}</p>
+          <p className="font-body text-body-md text-light-on-surface-variant">{t(tagline)}</p>
         </div>
 
         <form onSubmit={onSubmit} className="flex flex-wrap items-center gap-gutter-sm w-full md:w-auto">
           <label htmlFor="newsletter-email" className="sr-only">
-            Seu melhor e-mail
+            {t("Your best email")}
           </label>
           <input
             id="newsletter-email"
             type="email"
             required
-            placeholder="seu@email.com"
+            placeholder={t("you@email.com")}
             className="flex-1 md:w-64 px-gutter-md py-gutter-sm bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-on-surface-variant rounded border border-light-outline-variant focus:border-light-primary focus:ring-0 font-body text-body-md"
           />
           <button
             type="submit"
             className="inline-flex items-center justify-center px-gutter-md py-gutter-sm bg-light-primary text-light-on-primary rounded border border-light-primary hover:bg-light-primary-container transition-colors duration-state-change"
           >
-            <span className="font-label text-label-lg">{done ?? "Assinar caderno"}</span>
+            <span className="font-label text-label-lg">{done ?? t("Subscribe")}</span>
           </button>
         </form>
       </div>
@@ -303,12 +335,12 @@ function SiteFooter({ bordered, tagline }: { bordered?: boolean; tagline: string
 }
 
 const DEFAULT_CMD: CmdConfig = {
-  placeholder: "Buscar no hub...",
-  heading: "NAVEGAÇÃO RÁPIDA",
+  placeholder: "Search the hub...",
+  heading: "QUICK NAVIGATION",
   links: [
-    { label: "Hub Inicial", meta: "Início", to: "/" },
-    { label: "Como codar de verdade com IA", meta: "Perene", accent: true, to: "/entries/$slug", params: { slug: "matt-pocock-networkchuck" } },
-    { label: "Catálogo de Skills", meta: "6 skills", to: "/skills" },
+    { label: "Home Hub", meta: "Home", to: "/" },
+    { label: "How to really code with AI", meta: "Evergreen", accent: true, to: "/entries/$slug", params: { slug: "matt-pocock-networkchuck" } },
+    { label: "Skills Catalog", meta: "6 skills", to: "/skills" },
   ],
 };
 
@@ -317,7 +349,7 @@ export function Shell({
   active,
   cmd = DEFAULT_CMD,
   footerBordered,
-  tagline = "Notas semanais sobre engenharia assistida por IA, sem ruído.",
+  tagline = "Weekly notes on AI-assisted engineering, without the noise.",
 }: {
   children: ReactNode;
   active?: NavKey;
