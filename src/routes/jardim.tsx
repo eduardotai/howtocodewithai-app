@@ -94,7 +94,7 @@ function Jardim() {
                     {note.title}
                   </h2>
                 </div>
-                <Icon name="north_east" className="text-title-md text-light-on-surface-variant group-hover:text-light-primary shrink-0" />
+                <Icon name="north_east" className="nudge text-title-md text-light-on-surface-variant group-hover:text-light-primary shrink-0" />
               </Link>
             ))}
           </div>
@@ -112,7 +112,7 @@ function Jardim() {
             {BOOKS.map((book) => (
               <div
                 key={book.title}
-                className="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-sm"
+                className="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md card-lift p-gutter-lg flex flex-col justify-between gap-gutter-sm"
               >
                 <h3 className="font-headline text-headline-md text-light-on-surface">{book.title}</h3>
                 <span className="font-mono text-label-sm text-light-on-surface-variant">{book.author}</span>

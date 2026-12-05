@@ -271,7 +271,7 @@ function Home() {
                     className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-primary hover:text-light-secondary transition-colors duration-state-change"
                   >
                     <span>Ler ensaio completo</span>
-                    <Icon name="north_east" className="text-title-md" />
+                    <Icon name="north_east" className="nudge text-title-md" />
                   </Link>
                 </div>
               </div>
@@ -284,7 +284,7 @@ function Home() {
                 <a
                   key={guide.title}
                   href="#metodo"
-                  className="group h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md hover:border-light-primary hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change"
+                  className="group h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md hover:bg-light-surface-container-low card-lift"
                 >
                   <div className="flex flex-col gap-gutter-sm">
                     <header className="flex items-center justify-between gap-gutter-sm">
@@ -292,7 +292,7 @@ function Home() {
                         <Icon name={guide.icon} className="text-label-lg" />
                         {guide.stage}
                       </span>
-                      <Icon name="north_east" className="text-title-md text-light-on-surface-variant group-hover:text-light-primary" />
+                      <Icon name="north_east" className="nudge text-title-md text-light-on-surface-variant group-hover:text-light-primary" />
                     </header>
                     <h3 className="font-headline text-headline-md text-light-on-surface text-balance">{guide.title}</h3>
                     <p className="font-body text-body-md text-light-on-surface-variant text-pretty">{guide.body}</p>
