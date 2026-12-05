@@ -13,6 +13,17 @@
       "database_id": "ea5e15aa-2c8b-46cb-affd-e0eb2a85a924",
       "migrations_dir": "migrations-d1"
     }
-  ]
+  ],
+  // Branch/PR previews use their own database so they never touch published content.
+  "previews": {
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "howtocodewithai-preview",
+        "database_id": "12ab9015-5d27-45a0-bd08-b505eaf5d16c",
+        "migrations_dir": "migrations-d1"
+      }
+    ]
+  }
   // Secrets (set in the Cloudflare dashboard, never here): ADMIN_PASSWORD, INGEST_TOKEN.
 }
