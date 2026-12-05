@@ -1,8 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Icon, Shell, copyText, useFlash, type CmdConfig } from "@/components/shell";
+import { listPublished } from "@/lib/drafts";
 
-export const Route = createFileRoute("/")({ component: Home });
+export const Route = createFileRoute("/")({ loader: () => listPublished(), component: Home });
+
+const STAGE_ICON = { Perene: "eco", "Em Cultivo": "spa", Semente: "lightbulb" } as const;
 
 const HUB_CMD: CmdConfig = {
   placeholder: "Buscar guias, prompts ou estágios do jardim...",
@@ -95,6 +98,7 @@ const pillIdle =
   "bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:border-light-primary hover:text-light-on-surface";
 
 function Home() {
+  const published = Route.useLoaderData();
   const [audience, setAudience] = useState("todos");
   const [topic, setTopic] = useState("todos");
   const [methodKey, setMethodKey] = useState(METHOD[0].key);
@@ -231,6 +235,39 @@ function Home() {
           </div>
         </div>
       </section>
+
+      {published.length > 0 ? (
+        <section id="publicadas" aria-label="Sínteses publicadas recentemente" className="border-b border-light-outline-variant scroll-mt-16">
+          <div className="max-w-[1200px] mx-auto px-gutter-md md:px-gutter-lg pt-gutter-xl flex flex-col gap-gutter-md">
+            <span className="font-mono text-label-sm text-light-secondary uppercase tracking-wider">Recém-publicadas</span>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch pb-gutter-xl">
+              {published.map((item) => (
+                <Link
+                  key={item.slug}
+                  to="/entries/$slug"
+                  params={{ slug: item.slug }}
+                  className="group h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md hover:bg-light-surface-container-low card-lift"
+                >
+                  <div className="flex flex-col gap-gutter-sm">
+                    <header className="flex items-center justify-between gap-gutter-sm">
+                      <span className="inline-flex items-center gap-gutter-xs font-mono text-label-sm text-light-secondary">
+                        <Icon name={STAGE_ICON[item.stage]} className="text-label-lg" />
+                        {item.stage}
+                      </span>
+                      <Icon name="north_east" className="nudge text-title-md text-light-on-surface-variant group-hover:text-light-primary" />
+                    </header>
+                    <h3 className="font-headline text-headline-md text-light-on-surface text-balance">{item.title}</h3>
+                    <p className="font-body text-body-md text-light-on-surface-variant text-pretty line-clamp-4">{item.lead}</p>
+                  </div>
+                  <footer className="pt-gutter-sm border-t border-light-outline-variant">
+                    <span className="font-mono text-label-sm text-light-on-surface-variant">{item.meta || item.format}</span>
+                  </footer>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       {/* Guides */}
       <section id="jardim" className="border-b border-light-outline-variant scroll-mt-16">

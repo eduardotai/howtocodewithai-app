@@ -11,7 +11,7 @@ const APP_NAME = "howtocodewithai.app";
 
 // Material Symbols is subset to the icons the site uses: add a name here when you use a new icon (list must stay alphabetical).
 const ICONS =
-  "account_tree,arrow_back,arrow_forward,article,auto_stories,autorenew,cancel,check,check_circle,close,content_copy,dark_mode,description,eco,forum,groups,light_mode,lightbulb,menu_book,mic,north_east,podcasts,route,save,science,search,shield,smart_toy,spa,terminal,view_agenda";
+  "account_tree,add,arrow_back,arrow_forward,article,auto_stories,autorenew,cancel,check,check_circle,close,content_copy,dark_mode,description,eco,forum,groups,light_mode,lightbulb,lock,login,logout,menu_book,mic,north_east,podcasts,public,route,save,science,search,shield,smart_toy,spa,terminal,view_agenda,visibility_off";
 
 export const Route = createRootRoute({
   head: () => ({

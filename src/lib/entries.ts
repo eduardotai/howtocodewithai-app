@@ -19,6 +19,8 @@ export type Entry = {
   findings?: { label: string; text: string }[];
   skills?: string[];
   books?: { title: string; author: string }[];
+  /** Free-text points from an approved editorial draft. */
+  body?: string;
 };
 
 export const entries: Entry[] = [

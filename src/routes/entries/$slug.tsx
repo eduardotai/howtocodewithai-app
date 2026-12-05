@@ -2,12 +2,26 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 import { Icon, ReadingModeSwitch, Shell, copyText, useFlash, type CmdConfig } from "@/components/shell";
 import { getEntry, type Entry } from "@/lib/entries";
+import { getPublished } from "@/lib/drafts";
 
 export const Route = createFileRoute("/entries/$slug")({
-  loader: ({ params }) => {
+  loader: async ({ params }): Promise<Entry> => {
     const entry = getEntry(params.slug);
-    if (!entry) throw notFound();
-    return entry;
+    if (entry) return entry;
+    const draft = await getPublished({ data: { slug: params.slug } });
+    if (!draft) throw notFound();
+    return {
+      slug: draft.slug,
+      source: draft.meta || draft.format,
+      title: draft.title,
+      excerpt: draft.lead,
+      lead: draft.lead,
+      status: "ready",
+      kicker: `Síntese de ${draft.format}`,
+      stage: draft.stage,
+      origin: draft.source,
+      body: draft.body,
+    };
   },
   head: ({ loaderData }) => ({ meta: loaderData ? [{ title: `${loaderData.title} — howtocodewithai.app` }] : [] }),
   notFoundComponent: NotFoundEntry,
@@ -28,6 +42,7 @@ const STAGE_ICON = { Perene: "eco", "Em Cultivo": "spa", Semente: "lightbulb" } 
 
 function toc(entry: Entry) {
   return [
+    entry.body && { id: "pontos", label: "Pontos principais" },
     entry.steps && { id: "loop", label: `O Loop (${entry.steps.length} etapas)` },
     entry.dos && { id: "faca-nao-faca", label: "Faça e Não faça" },
     entry.findings && { id: "achados", label: "Achados principais" },
@@ -99,7 +114,7 @@ function EntryPage() {
             </div>
             <div className="pt-gutter-xs border-t border-light-outline-variant flex flex-col gap-gutter-xs">
               <span className="font-mono text-label-sm text-light-on-surface-variant">FONTE ORIGINAL</span>
-              <span className="font-mono text-label-sm text-light-on-surface">{entry.origin ?? entry.source}</span>
+              <span className="font-mono text-label-sm text-light-on-surface break-all">{entry.origin ?? entry.source}</span>
             </div>
             {entry.facts?.map((fact) => (
               <div
@@ -208,6 +223,15 @@ function EntryPage() {
                     ))}
                   </ul>
                 </div>
+              </div>
+            </section>
+          ) : null}
+
+          {entry.body ? (
+            <section id="pontos" className="flex flex-col gap-gutter-lg pb-gutter-xl border-b border-light-outline-variant">
+              <SectionHeading kicker="Síntese" title="Pontos principais" />
+              <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md md:p-gutter-lg">
+                <p className="font-body text-body-md text-light-on-surface whitespace-pre-line text-pretty">{entry.body}</p>
               </div>
             </section>
           ) : null}

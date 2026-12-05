@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "howtocodewithai",
+  "main": "@tanstack/react-start/server-entry",
+  "compatibility_date": "2026-12-01",
+  // node:crypto for the admin session (src/lib/admin.server.ts)
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "howtocodewithai",
+      "database_id": "ea5e15aa-2c8b-46cb-affd-e0eb2a85a924",
+      "migrations_dir": "migrations-d1"
+    }
+  ]
+  // Secrets (set in the Cloudflare dashboard, never here): ADMIN_PASSWORD, INGEST_TOKEN.
+}
