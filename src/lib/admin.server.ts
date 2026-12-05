@@ -34,7 +34,7 @@ export async function isAdmin() {
 }
 
 export async function requireAdmin() {
-  if (!(await isAdmin())) throw new Error("Não autorizado.");
+  if (!(await isAdmin())) throw new Error("Not authorized.");
 }
 
 export async function signIn(candidate: string) {

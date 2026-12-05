@@ -2,10 +2,12 @@ import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-r
 import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import { READING_MODE_KEY } from "@/components/shell";
+import { LANG_KEY } from "@/lib/i18n";
 import appCss from "../styles.css?url";
 
 // Runs before first paint so a saved (or system-dark) reading mode never flashes the light palette.
-const READING_MODE_SCRIPT = `try{var m=localStorage.getItem(${JSON.stringify(READING_MODE_KEY)});if(m!=="claro"&&m!=="sepia"&&m!=="escuro")m=matchMedia("(prefers-color-scheme: dark)").matches?"escuro":"claro";document.documentElement.dataset.theme=m}catch(e){}`;
+// Also picks the language: the saved choice, else Portuguese for pt-* browsers, else English.
+const READING_MODE_SCRIPT = `try{var m=localStorage.getItem(${JSON.stringify(READING_MODE_KEY)});if(m!=="claro"&&m!=="sepia"&&m!=="escuro")m=matchMedia("(prefers-color-scheme: dark)").matches?"escuro":"claro";document.documentElement.dataset.theme=m}catch(e){}try{var l=localStorage.getItem(${JSON.stringify(LANG_KEY)});if(l!=="en"&&l!=="pt")l=/^pt/i.test(navigator.language)?"pt":"en";document.documentElement.dataset.lang=l;document.documentElement.lang=l==="pt"?"pt-BR":"en"}catch(e){}`;
 
 const APP_NAME = "howtocodewithai.app";
 
@@ -22,7 +24,7 @@ export const Route = createRootRoute({
       {
         name: "description",
         content:
-          "O melhor sobre codar com IA, destilado em sínteses práticas: podcasts, artigos, papers, livros, skills e prompts.",
+          "The best on coding with AI, distilled into practical digests: podcasts, articles, papers, books, skills and prompts.",
       },
       { name: "theme-color", content: "#FBF9F6" },
     ],
@@ -44,7 +46,7 @@ export const Route = createRootRoute({
     ],
   }),
   component: () => (
-    <html lang="pt-BR" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: READING_MODE_SCRIPT }} />
         <HeadContent />

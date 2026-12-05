@@ -2,19 +2,20 @@ import { createFileRoute, Link, type LinkProps } from "@tanstack/react-router";
 import { useState } from "react";
 import { CatalogHero, FilterChips } from "@/components/catalog";
 import { Icon, Shell, type CmdConfig } from "@/components/shell";
+import { useLang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/fontes")({
-  head: () => ({ meta: [{ title: "Fontes — howtocodewithai.app" }] }),
+  head: () => ({ meta: [{ title: "Sources — howtocodewithai.app" }] }),
   component: Fontes,
 });
 
 type Format = "todos" | "podcast" | "artigo" | "livro";
 
 const FORMATS: { key: Format; label: string }[] = [
-  { key: "todos", label: "Todos os formatos (6)" },
-  { key: "podcast", label: "Podcasts & Entrevistas" },
-  { key: "artigo", label: "Artigos & Papers" },
-  { key: "livro", label: "Livros & Skills" },
+  { key: "todos", label: "All formats (6)" },
+  { key: "podcast", label: "Podcasts & Interviews" },
+  { key: "artigo", label: "Articles & Papers" },
+  { key: "livro", label: "Books & Skills" },
 ];
 
 const ENTRY = { to: "/entries/$slug", params: { slug: "matt-pocock-networkchuck" } } as const;
@@ -34,19 +35,19 @@ const SOURCES: {
     icon: "podcasts",
     kind: "PODCAST · 1H 42M",
     title: "Matt Pocock × NetworkChuck",
-    body: "Conversa sobre o loop de 6 etapas, smart zone de 150k tokens e por que a camada estratégica é humana.",
-    status: "Síntese publicada",
-    cta: "Ler wrap-up",
+    body: "A conversation about the 6-step loop, the 150k-token smart zone and why the strategic layer is human.",
+    status: "Digest published",
+    cta: "Read wrap-up",
     link: ENTRY,
   },
   {
     format: "artigo",
     icon: "article",
-    kind: "ARTIGO · ANTHROPIC",
+    kind: "ARTICLE · ANTHROPIC",
     title: "Building Effective Agents",
-    body: "Quando usar workflows determinísticos em vez de agentes autônomos e como manter ferramentas simples.",
-    status: "Em cultivo",
-    cta: "Ver notas",
+    body: "When to use deterministic workflows instead of autonomous agents and how to keep tools simple.",
+    status: "Growing",
+    cta: "View notes",
     link: ENTRY,
   },
   {
@@ -54,65 +55,66 @@ const SOURCES: {
     icon: "science",
     kind: "PAPER · STANFORD",
     title: "Lost in the Middle",
-    body: "Por que modelos perdem atenção no meio de janelas longas e como compactar contexto antes de cada tarefa.",
-    status: "Perene",
-    cta: "Ver achados",
+    body: "Why models lose attention in the middle of long windows and how to compact context before each task.",
+    status: "Evergreen",
+    cta: "View findings",
     link: ENTRY,
   },
   {
     format: "livro",
     icon: "menu_book",
-    kind: "LIVRO · OUSTERHOUT",
+    kind: "BOOK · OUSTERHOUT",
     title: "A Philosophy of Software Design",
-    body: "Módulos profundos com interfaces estreitas: a base para agentes alterarem código sem quebrar testes.",
-    status: "Estante base",
-    cta: "Abrir estante",
+    body: "Deep modules with narrow interfaces: the foundation for agents to change code without breaking tests.",
+    status: "Core shelf",
+    cta: "Open shelf",
     link: { to: "/jardim" },
   },
   {
     format: "livro",
     icon: "terminal",
-    kind: "SKILLS · REPOSITÓRIO",
-    title: "Pacote de Skills do Matt Pocock",
-    body: "Prompts prontos de grill-with-docs, to-spec, code-review e retro extraídos de fluxos reais.",
+    kind: "SKILLS · REPOSITORY",
+    title: "Matt Pocock's Skills Pack",
+    body: "Ready-made grill-with-docs, to-spec, code-review and retro prompts extracted from real workflows.",
     status: "6 skills",
-    cta: "Copiar prompts",
+    cta: "Copy prompts",
     link: { to: "/skills" },
   },
   {
     format: "podcast",
     icon: "mic",
-    kind: "ENTREVISTA · PRÓXIMA EDIÇÃO",
-    title: "AI em Times Pequenos",
-    body: "Como times enxutos usam worktrees paralelos e CI determinístico sem perder velocidade de deploy.",
-    status: "Semente",
-    cta: "Em breve",
+    kind: "INTERVIEW · NEXT ISSUE",
+    title: "AI in Small Teams",
+    body: "How lean teams use parallel worktrees and deterministic CI without losing deploy speed.",
+    status: "Seed",
+    cta: "Coming soon",
     link: ENTRY,
   },
 ];
 
 const FONTES_CMD: CmdConfig = {
-  placeholder: "Buscar fontes, podcasts ou sínteses...",
-  heading: "NAVEGAÇÃO RÁPIDA",
+  placeholder: "Search sources, podcasts or digests...",
+  heading: "QUICK NAVIGATION",
   links: [
-    { label: "Hub de Sínteses", meta: "Início", to: "/" },
-    { label: "Síntese: Matt Pocock × NetworkChuck", meta: "Podcast", accent: true, ...ENTRY },
-    { label: "Catálogo de Skills", meta: "6 skills", to: "/skills" },
+    { label: "Digest Hub", meta: "Home", to: "/" },
+    { label: "Digest: Matt Pocock × NetworkChuck", meta: "Podcast", accent: true, ...ENTRY },
+    { label: "Skills Catalog", meta: "6 skills", to: "/skills" },
   ],
 };
 
 function Fontes() {
   const [format, setFormat] = useState<Format>("todos");
+  const { t } = useLang();
 
   return (
-    <Shell active="fontes" cmd={FONTES_CMD} tagline="Duas sínteses por semana sobre engenharia assistida por IA, sem ruído.">
+    <Shell active="fontes" cmd={FONTES_CMD} tagline="Two digests a week on AI-assisted engineering, without the noise.">
       <CatalogHero
-        kicker="Radar de Curadoria"
-        extra="2 wrap-ups por semana"
-        title="De onde vêm as sínteses do hub."
-        lead="Acompanhamos podcasts, entrevistas, artigos técnicos, papers, livros e repositórios de skills para transformar horas de material denso em sínteses objetivas — duas vezes por semana."
+        kicker="Curation Radar"
+        extra="2 wrap-ups a week"
+        title="Where the hub's digests come from."
+        lead="We follow podcasts, interviews, technical articles, papers, books and skill repositories to turn hours of dense material into concise digests — twice a week."
       >
-        <FilterChips label="Filtrar fontes por formato" value={format} onChange={setFormat} options={FORMATS} />
+        <FilterChips label="Filter sources by format" value={format} onChange={setFormat} options={FORMATS} />
       </CatalogHero>
 
       <section className="bg-light-surface-container-low border-b border-light-outline-variant">
@@ -120,7 +122,7 @@ function Fontes() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
             {SOURCES.filter((source) => format === "todos" || source.format === format).map((source) => (
               <Link
-                key={source.title}
+                key={t(source.title)}
                 to={source.link.to}
                 params={source.link.params}
                 className="group h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md hover:bg-light-surface-container-low card-lift"
@@ -129,16 +131,16 @@ function Fontes() {
                   <header className="flex items-center justify-between gap-gutter-sm">
                     <span className="inline-flex items-center gap-gutter-xs font-mono text-label-sm text-light-secondary">
                       <Icon name={source.icon} className="text-label-lg" />
-                      {source.kind}
+                      {t(source.kind)}
                     </span>
                     <Icon name="north_east" className="nudge text-title-md text-light-on-surface-variant group-hover:text-light-primary" />
                   </header>
-                  <h2 className="font-headline text-headline-md text-light-on-surface">{source.title}</h2>
-                  <p className="font-body text-body-md text-light-on-surface-variant text-pretty">{source.body}</p>
+                  <h2 className="font-headline text-headline-md text-light-on-surface">{t(source.title)}</h2>
+                  <p className="font-body text-body-md text-light-on-surface-variant text-pretty">{t(source.body)}</p>
                 </div>
                 <footer className="pt-gutter-sm border-t border-light-outline-variant flex items-center justify-between">
-                  <span className="font-mono text-label-sm text-light-on-surface-variant">{source.status}</span>
-                  <span className="font-mono text-label-sm text-light-primary">{source.cta}</span>
+                  <span className="font-mono text-label-sm text-light-on-surface-variant">{t(source.status)}</span>
+                  <span className="font-mono text-label-sm text-light-primary">{t(source.cta)}</span>
                 </footer>
               </Link>
             ))}

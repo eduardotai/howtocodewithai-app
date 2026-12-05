@@ -1,27 +1,31 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Icon, Logo, useFlash } from "@/components/shell";
+import { Icon, LanguageButton, Logo, useFlash } from "@/components/shell";
+import { STAGE_EN } from "@/lib/entries";
+import { useLang } from "@/lib/i18n";
 import { adminLogin, adminLogout, createDraft, getAdminData, updateDraft, type Draft, type DraftStatus } from "@/lib/drafts";
 
 export const Route = createFileRoute("/editorial")({
-  head: () => ({ meta: [{ title: "Painel Editorial — howtocodewithai.app" }, { name: "robots", content: "noindex, nofollow" }] }),
+  head: () => ({ meta: [{ title: "Editorial Panel — howtocodewithai.app" }, { name: "robots", content: "noindex, nofollow" }] }),
   loader: () => getAdminData(),
   component: Editorial,
 });
 
 const TABS: { key: DraftStatus; label: string }[] = [
-  { key: "pendente", label: "Pendentes" },
-  { key: "aprovado", label: "Aprovadas" },
-  { key: "recusado", label: "Recusadas" },
+  { key: "pendente", label: "Pending" },
+  { key: "aprovado", label: "Approved" },
+  { key: "recusado", label: "Rejected" },
 ];
 
 const STATUS_LABEL: Record<DraftStatus, string> = {
-  pendente: "AGUARDANDO REVISÃO",
-  aprovado: "APROVADA & PUBLICADA",
-  recusado: "RECUSADA",
+  pendente: "AWAITING REVIEW",
+  aprovado: "APPROVED & PUBLISHED",
+  recusado: "REJECTED",
 };
 
 const FORMATS = ["Artigo", "Podcast", "Paper", "Vídeo", "Livro", "Thread"];
+// Formats are stored as typed; these give the Portuguese values an English label to translate from.
+const FORMAT_EN: Record<string, string> = { Artigo: "Article", Vídeo: "Video", Livro: "Book" };
 
 type Fields = Pick<Draft, "format" | "meta" | "source" | "stage" | "title" | "lead" | "body">;
 const pick = ({ format, meta, source, stage, title, lead, body }: Draft): Fields => ({ format, meta, source, stage, title, lead, body });
@@ -37,6 +41,7 @@ function Editorial() {
 }
 
 function Header({ children }: { children?: ReactNode }) {
+  const { t } = useLang();
   return (
     <header className="sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant">
       <div className="max-w-[1200px] mx-auto px-gutter-md md:px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
@@ -51,9 +56,12 @@ function Header({ children }: { children?: ReactNode }) {
           <span className="text-light-outline-variant hidden md:inline" aria-hidden="true">
             /
           </span>
-          <span className="font-mono text-label-sm text-light-secondary hidden md:inline">PAINEL EDITORIAL · REVISÃO HUMANA</span>
+          <span className="font-mono text-label-sm text-light-secondary hidden md:inline">{t("EDITORIAL PANEL · HUMAN REVIEW")}</span>
         </div>
-        <div className="flex items-center gap-gutter-sm shrink-0">{children}</div>
+        <div className="flex items-center gap-gutter-sm shrink-0">
+          <LanguageButton />
+          {children}
+        </div>
       </div>
     </header>
   );
@@ -64,6 +72,7 @@ function Login({ configured }: { configured: boolean }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { t } = useLang();
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -71,7 +80,7 @@ function Login({ configured }: { configured: boolean }) {
     setError(null);
     const { ok } = await adminLogin({ data: { password } }).catch(() => ({ ok: false }));
     setBusy(false);
-    if (!ok) return setError("Senha incorreta.");
+    if (!ok) return setError(t("Wrong password."));
     setPassword("");
     await router.invalidate();
   };
@@ -87,17 +96,17 @@ function Login({ configured }: { configured: boolean }) {
           <div className="flex flex-col gap-gutter-xs">
             <span className="inline-flex items-center gap-gutter-xs font-mono text-label-sm text-light-secondary">
               <Icon name="lock" className="text-label-lg" />
-              ACESSO RESTRITO
+              {t("RESTRICTED ACCESS")}
             </span>
-            <h1 className="font-headline text-headline-md text-light-on-surface">Painel Editorial</h1>
-            <p className="font-body text-body-md text-light-on-surface-variant">Área exclusiva do editor. Nada é publicado sem a sua aprovação.</p>
+            <h1 className="font-headline text-headline-md text-light-on-surface">{t("Editorial Panel")}</h1>
+            <p className="font-body text-body-md text-light-on-surface-variant">{t("Editor-only area. Nothing is published without your approval.")}</p>
           </div>
 
           {configured ? (
             <>
               <div className="flex flex-col gap-gutter-xs">
                 <label htmlFor="admin-password" className={labelClass}>
-                  SENHA DE ADMIN
+                  {t("ADMIN PASSWORD")}
                 </label>
                 <input
                   id="admin-password"
@@ -121,12 +130,12 @@ function Login({ configured }: { configured: boolean }) {
                 className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm bg-light-primary text-light-on-primary rounded border border-light-primary hover:bg-light-primary-container transition-colors duration-state-change disabled:opacity-60"
               >
                 <Icon name="login" className="text-title-md" />
-                <span className="font-label text-label-lg">{busy ? "Entrando..." : "Entrar"}</span>
+                <span className="font-label text-label-lg">{t(busy ? "Signing in..." : "Sign in")}</span>
               </button>
             </>
           ) : (
             <p role="alert" className="font-body text-body-md text-light-error">
-              O acesso está bloqueado: nenhuma senha de admin foi configurada no servidor.
+              {t("Access is locked: no admin password has been set on the server.")}
             </p>
           )}
         </form>
@@ -141,6 +150,7 @@ function Panel({ drafts }: { drafts: Draft[] }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [feedback, flashFeedback] = useFlash(2600);
+  const { t } = useLang();
 
   const queue = drafts.filter((draft) => draft.status === tab);
   const selected = queue.find((draft) => draft.id === selectedId) ?? queue[0];
@@ -157,9 +167,9 @@ function Panel({ drafts }: { drafts: Draft[] }) {
     try {
       await action();
       await router.invalidate();
-      flashFeedback(message);
+      flashFeedback(t(message));
     } catch (error) {
-      flashFeedback(error instanceof Error ? error.message : "Algo deu errado.");
+      flashFeedback(t(error instanceof Error ? error.message : "Something went wrong."));
     } finally {
       setBusy(false);
     }
@@ -167,10 +177,10 @@ function Panel({ drafts }: { drafts: Draft[] }) {
   const save = (status?: DraftStatus) => {
     if (!selected || !fields) return;
     const messages: Record<string, string> = {
-      aprovado: "Síntese aprovada e publicada no Hub.",
-      recusado: "Rascunho movido para Recusadas.",
-      pendente: "Síntese despublicada e devolvida para Pendentes.",
-      salvar: "Alterações salvas.",
+      aprovado: "Digest approved and published to the Hub.",
+      recusado: "Draft moved to Rejected.",
+      pendente: "Digest unpublished and moved back to Pending.",
+      salvar: "Changes saved.",
     };
     return run(() => updateDraft({ data: { id: selected.id, fields, status } }), messages[status ?? "salvar"]);
   };
@@ -179,8 +189,8 @@ function Panel({ drafts }: { drafts: Draft[] }) {
       const id = await createDraft();
       setTab("pendente");
       setSelectedId(id);
-    }, "Novo rascunho criado.");
-  const logout = () => run(() => adminLogout(), "Sessão encerrada.");
+    }, "New draft created.");
+  const logout = () => run(() => adminLogout(), "Signed out.");
 
   const field = (key: keyof Fields) => ({
     value: fields?.[key] ?? "",
@@ -195,15 +205,17 @@ function Panel({ drafts }: { drafts: Draft[] }) {
       <Header>
         <span className="hidden lg:inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low border border-light-outline-variant font-mono text-label-sm text-light-on-surface-variant">
           <Icon name="smart_toy" className="text-label-lg text-light-primary" />
-          <span>{pendingCount} rascunhos aguardando</span>
+          <span>
+            {pendingCount} {t("drafts waiting")}
+          </span>
         </span>
-        <Link to="/" aria-label="Ver hub público" className={ghostButton}>
+        <Link to="/" aria-label={t("View public hub")} className={ghostButton}>
           <Icon name="public" className="text-title-md" />
-          <span className="font-label text-label-lg hidden sm:inline">Ver hub</span>
+          <span className="font-label text-label-lg hidden sm:inline">{t("View hub")}</span>
         </Link>
-        <button type="button" onClick={logout} disabled={busy} aria-label="Sair" className={ghostButton}>
+        <button type="button" onClick={logout} disabled={busy} aria-label={t("Sign out")} className={ghostButton}>
           <Icon name="logout" className="text-title-md" />
-          <span className="font-label text-label-lg hidden sm:inline">Sair</span>
+          <span className="font-label text-label-lg hidden sm:inline">{t("Sign out")}</span>
         </button>
       </Header>
 
@@ -211,16 +223,16 @@ function Panel({ drafts }: { drafts: Draft[] }) {
         <div className="max-w-[1200px] mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
             <div className="flex flex-col gap-gutter-xs">
-              <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface">Fila de Aprovação Editorial</h1>
+              <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface">{t("Editorial Approval Queue")}</h1>
               <p className="font-body text-body-md text-light-on-surface-variant">
-                Revise, edite ou recuse sínteses antes de publicar no Hub. Só o que você aprovar vai ao ar.
+                {t("Review, edit or reject digests before publishing them to the Hub. Only what you approve goes live.")}
               </p>
             </div>
 
             <div
               className="grid grid-cols-3 md:flex items-center gap-gutter-xs bg-light-surface-container p-gutter-xs rounded-md border border-light-outline-variant"
               role="tablist"
-              aria-label="Status da fila"
+              aria-label={t("Queue status")}
             >
               {TABS.map((item) => (
                 <button
@@ -235,7 +247,7 @@ function Panel({ drafts }: { drafts: Draft[] }) {
                       : "border-transparent text-light-on-surface-variant hover:text-light-on-surface"
                   }`}
                 >
-                  {item.label} ({drafts.filter((draft) => draft.status === item.key).length})
+                  {t(item.label)} ({drafts.filter((draft) => draft.status === item.key).length})
                 </button>
               ))}
             </div>
@@ -243,11 +255,11 @@ function Panel({ drafts }: { drafts: Draft[] }) {
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
             <section
-              aria-label="Lista de sínteses na fila"
+              aria-label={t("Queued digests")}
               className="lg:col-span-4 bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden"
             >
               <div className="px-gutter-md py-gutter-sm bg-light-surface-container-low border-b border-light-outline-variant flex items-center justify-between gap-gutter-sm">
-                <span className="font-mono text-label-sm text-light-on-surface-variant uppercase tracking-wider">Rascunhos</span>
+                <span className="font-mono text-label-sm text-light-on-surface-variant uppercase tracking-wider">{t("Drafts")}</span>
                 <button
                   type="button"
                   onClick={newDraft}
@@ -255,12 +267,12 @@ function Panel({ drafts }: { drafts: Draft[] }) {
                   className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-primary hover:text-light-secondary transition-colors duration-state-change disabled:opacity-50"
                 >
                   <Icon name="add" className="text-title-md" />
-                  Novo
+                  {t("New")}
                 </button>
               </div>
               <div className="divide-y divide-light-outline-variant">
                 {queue.length === 0 ? (
-                  <p className="p-gutter-lg font-body text-body-md text-light-on-surface-variant text-center">Nenhum item nesta fila.</p>
+                  <p className="p-gutter-lg font-body text-body-md text-light-on-surface-variant text-center">{t("No items in this queue.")}</p>
                 ) : (
                   queue.map((draft) => (
                     <button
@@ -274,10 +286,10 @@ function Panel({ drafts }: { drafts: Draft[] }) {
                       }
                     >
                       <div className="flex items-center justify-between gap-gutter-xs">
-                        <span className="font-mono text-label-sm text-light-secondary">{draft.format.toUpperCase()}</span>
-                        <span className="font-mono text-label-sm text-light-on-surface-variant">{draft.stage}</span>
+                        <span className="font-mono text-label-sm text-light-secondary">{t(FORMAT_EN[draft.format] ?? draft.format).toUpperCase()}</span>
+                        <span className="font-mono text-label-sm text-light-on-surface-variant">{t(STAGE_EN[draft.stage])}</span>
                       </div>
-                      <span className="font-title text-title-md text-light-on-surface">{draft.title || "Sem título"}</span>
+                      <span className="font-title text-title-md text-light-on-surface">{draft.title || t("Untitled")}</span>
                     </button>
                   ))
                 )}
@@ -285,13 +297,13 @@ function Panel({ drafts }: { drafts: Draft[] }) {
             </section>
 
             <section
-              aria-label="Editor e prévia da síntese"
+              aria-label={t("Digest editor and preview")}
               className="lg:col-span-8 bg-light-surface-container-lowest border border-light-outline-variant rounded-md flex flex-col"
             >
               <div className="p-gutter-lg border-b border-light-outline-variant flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
                 <div className="flex flex-wrap items-center gap-gutter-sm">
                   <span className="px-gutter-sm py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-label-sm">
-                    {selected ? STATUS_LABEL[selected.status] : "—"}
+                    {selected ? t(STATUS_LABEL[selected.status]) : "—"}
                   </span>
                   {isLive && selected?.slug ? (
                     <Link
@@ -315,7 +327,7 @@ function Panel({ drafts }: { drafts: Draft[] }) {
                       className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm bg-light-surface-container-lowest text-light-error rounded border border-light-outline-variant hover:bg-light-error-container transition-colors duration-state-change disabled:opacity-50"
                     >
                       <Icon name={isLive ? "visibility_off" : "close"} className="text-title-md" />
-                      <span className="font-label text-label-lg">{isLive ? "Despublicar" : "Recusar"}</span>
+                      <span className="font-label text-label-lg">{t(isLive ? "Unpublish" : "Reject")}</span>
                     </button>
                   ) : null}
                   <button
@@ -325,7 +337,7 @@ function Panel({ drafts }: { drafts: Draft[] }) {
                     className="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm bg-light-primary text-light-on-primary rounded border border-light-primary hover:bg-light-primary-container transition-colors duration-state-change disabled:opacity-50"
                   >
                     <Icon name="check" className="text-title-md" />
-                    <span className="font-label text-label-lg">{isLive ? "Salvar no ar" : "Aprovar e publicar"}</span>
+                    <span className="font-label text-label-lg">{t(isLive ? "Save live" : "Approve and publish")}</span>
                   </button>
                 </div>
               </div>
@@ -349,18 +361,20 @@ function Panel({ drafts }: { drafts: Draft[] }) {
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
                     <div className="md:col-span-2 flex flex-col gap-gutter-xs">
                       <label htmlFor="field-source" className={labelClass}>
-                        FONTE ORIGINAL (URL / REFERÊNCIA)
+                        {t("ORIGINAL SOURCE (URL / REFERENCE)")}
                       </label>
                       <input id="field-source" type="text" {...field("source")} className={`${inputBase} bg-light-surface-container-low font-mono text-mono-md`} />
                     </div>
                     <div className="flex flex-col gap-gutter-xs">
                       <label htmlFor="field-stage" className={labelClass}>
-                        ESTÁGIO NO JARDIM
+                        {t("GARDEN STAGE")}
                       </label>
                       <select id="field-stage" {...field("stage")} className={`${inputBase} bg-light-surface-container-low font-body text-body-md`}>
-                        <option value="Semente">Semente</option>
-                        <option value="Em Cultivo">Em Cultivo</option>
-                        <option value="Perene">Perene</option>
+                        {(["Semente", "Em Cultivo", "Perene"] as const).map((stage) => (
+                          <option key={stage} value={stage}>
+                            {t(STAGE_EN[stage])}
+                          </option>
+                        ))}
                       </select>
                     </div>
                   </div>
@@ -368,19 +382,19 @@ function Panel({ drafts }: { drafts: Draft[] }) {
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
                     <div className="flex flex-col gap-gutter-xs">
                       <label htmlFor="field-format" className={labelClass}>
-                        FORMATO
+                        {t("FORMAT")}
                       </label>
                       <select id="field-format" {...field("format")} className={`${inputBase} bg-light-surface-container-low font-body text-body-md`}>
                         {[...new Set([...FORMATS, fields.format])].map((format) => (
                           <option key={format} value={format}>
-                            {format}
+                            {t(FORMAT_EN[format] ?? format)}
                           </option>
                         ))}
                       </select>
                     </div>
                     <div className="md:col-span-2 flex flex-col gap-gutter-xs">
                       <label htmlFor="field-meta" className={labelClass}>
-                        LINHA DE ORIGEM (EX.: PODCAST · LATENT SPACE · 1H 18M)
+                        {t("SOURCE LINE (E.G. PODCAST · LATENT SPACE · 1H 18M)")}
                       </label>
                       <input id="field-meta" type="text" {...field("meta")} className={`${inputBase} bg-light-surface-container-low font-mono text-mono-md`} />
                     </div>
@@ -388,21 +402,21 @@ function Panel({ drafts }: { drafts: Draft[] }) {
 
                   <div className="flex flex-col gap-gutter-xs">
                     <label htmlFor="field-title" className={labelClass}>
-                      TÍTULO DA SÍNTESE
+                      {t("DIGEST TITLE")}
                     </label>
                     <input id="field-title" type="text" {...field("title")} className={`${inputBase} bg-light-surface-container-lowest font-headline text-headline-md`} />
                   </div>
 
                   <div className="flex flex-col gap-gutter-xs">
                     <label htmlFor="field-lead" className={labelClass}>
-                      TESE CENTRAL (RESUMO DE CAPA)
+                      {t("CORE THESIS (COVER SUMMARY)")}
                     </label>
                     <textarea id="field-lead" rows={2} {...field("lead")} className={`${inputBase} bg-light-surface-container-lowest font-body text-body-md`} />
                   </div>
 
                   <div className="flex flex-col gap-gutter-xs">
                     <label htmlFor="field-body" className={labelClass}>
-                      PONTOS PRINCIPAIS (EDITÁVEL)
+                      {t("KEY POINTS (EDITABLE)")}
                     </label>
                     <textarea
                       id="field-body"
@@ -414,16 +428,16 @@ function Panel({ drafts }: { drafts: Draft[] }) {
 
                   <div className="pt-gutter-md border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-gutter-md">
                     <span className="font-mono text-label-sm text-light-on-surface-variant">
-                      {isLive ? "Salvar aqui atualiza a página publicada." : "Salvar não publica — só “Aprovar” leva ao ar."}
+                      {t(isLive ? "Saving here updates the published page." : "Saving doesn't publish — only “Approve” puts it live.")}
                     </span>
                     <button type="submit" disabled={busy} className={ghostButton}>
                       <Icon name="save" className="text-title-md" />
-                      <span className="font-label text-label-lg">Salvar</span>
+                      <span className="font-label text-label-lg">{t("Save")}</span>
                     </button>
                   </div>
                 </form>
               ) : (
-                <p className="p-gutter-xl font-body text-body-md text-light-on-surface-variant text-center">Selecione ou crie um rascunho.</p>
+                <p className="p-gutter-xl font-body text-body-md text-light-on-surface-variant text-center">{t("Select or create a draft.")}</p>
               )}
             </section>
           </div>

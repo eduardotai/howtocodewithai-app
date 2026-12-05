@@ -89,8 +89,8 @@ export const updateDraft = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     await admin();
     const [current] = await query<{ slug: string | null }>("select slug from drafts where id = ?", data.id);
-    if (!current) throw new Error("Rascunho não encontrado.");
-    if (data.status === "aprovado" && !data.fields.title) throw new Error("Dê um título antes de publicar.");
+    if (!current) throw new Error("Draft not found.");
+    if (data.status === "aprovado" && !data.fields.title) throw new Error("Add a title before publishing.");
 
     // A slug is assigned once, on first approval, so published links never change.
     let slug = current.slug;
