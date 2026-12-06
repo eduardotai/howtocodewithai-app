@@ -1,0 +1,90 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { getEntry } from "./entries.ts";
+import { ARTICLE_PT } from "./i18n-articles.ts";
+import { BASE_PT } from "./i18n.ts";
+
+const SLUG = "agentic-dev-setup-omarchy";
+
+/** Every string of the entry that goes through t() in the renderer (code blocks excluded on purpose). */
+function translatableStrings(slug: string): string[] {
+  const entry = getEntry(slug);
+  assert.ok(entry, `entry ${slug} exists`);
+  const out: (string | undefined)[] = [
+    entry.title,
+    entry.excerpt,
+    entry.lead,
+    entry.quote,
+    entry.kicker,
+    entry.origin,
+  ];
+  for (const fact of entry.facts ?? []) out.push(fact.label, fact.value);
+  for (const section of entry.sections ?? []) {
+    out.push(section.kicker, section.title);
+    for (const block of section.blocks) {
+      switch (block.kind) {
+        case "p":
+          out.push(block.text);
+          break;
+        case "list":
+          out.push(...block.items);
+          break;
+        case "code":
+          out.push(block.caption); // never block.code
+          break;
+        case "callout":
+          out.push(block.title, block.text);
+          break;
+        case "table":
+          out.push(...block.head, ...block.rows.flat());
+          break;
+      }
+    }
+  }
+  for (const step of entry.steps ?? []) out.push(step.title, step.body);
+  for (const rule of entry.rules ?? []) out.push(rule.label, rule.text);
+  out.push(...(entry.dos ?? []), ...(entry.donts ?? []));
+  for (const finding of entry.findings ?? []) out.push(finding.label, finding.text);
+  return out.filter((text): text is string => Boolean(text));
+}
+
+describe("agentic-dev-setup-omarchy translations", () => {
+  const has = (text: string) => text in ARTICLE_PT || text in BASE_PT;
+
+  it("has a Portuguese string for every translatable text", () => {
+    const missing = translatableStrings(SLUG).filter((text) => !has(text));
+    assert.deepEqual(missing, []);
+  });
+
+  it("translates the UI strings used by the code blocks, palette and discovery cards", () => {
+    for (const text of [
+      "Copy",
+      "Copied",
+      "Search sections...",
+      "FIELD REPORT · 10 MIN",
+      "Agentic Workspace",
+      "Omarchy · Herdr · Multi-Model",
+      "Read field report",
+      "FIELD REPORT · OMARCHY",
+      "Agentic Setup on Omarchy Linux",
+      "How we organized five repositories with Herdr worktrees, guardrails, just verify, and a four-role AI team — plus what broke in real testing.",
+      "All notes (7)",
+      "All formats (7)",
+    ]) {
+      assert.ok(has(text), `missing PT for: ${text}`);
+    }
+  });
+
+  it("keeps code blocks out of the dictionary", () => {
+    for (const section of getEntry(SLUG)?.sections ?? []) {
+      for (const block of section.blocks) {
+        if (block.kind === "code") assert.ok(!(block.code in ARTICLE_PT), "code must not be translated");
+      }
+    }
+  });
+
+  it("uses unique section ids", () => {
+    const ids = (getEntry(SLUG)?.sections ?? []).map((section) => section.id);
+    assert.equal(new Set(ids).size, ids.length);
+  });
+});

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { ARTICLE_PT } from "./i18n-articles.ts";
 
 export type Lang = "en" | "pt";
 
@@ -6,7 +7,7 @@ export type Lang = "en" | "pt";
 export const LANG_KEY = "lang";
 
 // English is the source text in the components; this maps it to Portuguese. A missing key falls back to English.
-const PT: Record<string, string> = {
+export const BASE_PT: Record<string, string> = {
   "Copied!": "Copiado!",
   "Subscribed ✓": "Inscrito ✓",
   "Light": "Claro",
@@ -356,6 +357,9 @@ const PT: Record<string, string> = {
   "Recently published": "Recém-publicadas",
   "Recently published digests": "Sínteses publicadas recentemente",
 };
+
+// Base keys win over article keys when both define the same English text.
+const PT: Record<string, string> = { ...ARTICLE_PT, ...BASE_PT };
 
 function subscribe(onChange: () => void) {
   const observer = new MutationObserver(onChange);

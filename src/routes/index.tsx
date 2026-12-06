@@ -34,6 +34,7 @@ const TOPICS = [
 ];
 
 const FEATURED = { topic: "contexto", audience: ["avancado", "times"] };
+const FIELD_REPORT = { topic: "agentes", audience: ["avancado", "times"] };
 
 const GUIDES = [
   {
@@ -111,6 +112,7 @@ function Home() {
   const matches = (card: { topic: string; audience: string[] }) =>
     (topic === "todos" || card.topic === topic) && (audience === "todos" || card.audience.includes(audience));
   const showFeatured = matches(FEATURED);
+  const showFieldReport = matches(FIELD_REPORT);
   const guides = GUIDES.filter(matches);
 
   return (
@@ -314,6 +316,35 @@ function Home() {
                 </div>
               </div>
             </article>
+          ) : null}
+
+          {showFieldReport ? (
+            <Link
+              to="/entries/$slug"
+              params={{ slug: "agentic-dev-setup-omarchy" }}
+              className="group bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg md:p-gutter-xl flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg hover:bg-light-surface-container-low card-lift"
+            >
+              <div className="flex flex-col gap-gutter-md">
+                <div className="flex flex-wrap items-center gap-gutter-sm">
+                  <span className="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-label-sm">
+                    <Icon name="spa" className="text-label-lg" />
+                    {t("Growing")}
+                  </span>
+                  <span className="font-mono text-label-sm text-light-on-surface-variant tabular-nums">{t("FIELD REPORT · 10 MIN")}</span>
+                  <span className="font-mono text-label-sm text-light-on-surface-variant">{t("Omarchy · Herdr · Multi-Model")}</span>
+                </div>
+                <h3 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface text-balance">
+                  {t("Agentic Setup on Omarchy Linux")}
+                </h3>
+                <p className="font-body text-body-lg text-light-on-surface-variant text-pretty max-w-prose">
+                  {t("How we organized five repositories with Herdr worktrees, guardrails, just verify, and a four-role AI team — plus what broke in real testing.")}
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-primary shrink-0">
+                <span>{t("Read field report")}</span>
+                <Icon name="north_east" className="nudge text-title-md" />
+              </span>
+            </Link>
           ) : null}
 
           {guides.length > 0 ? (
