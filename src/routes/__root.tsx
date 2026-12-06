@@ -24,7 +24,7 @@ export const Route = createRootRoute({
       {
         name: "description",
         content:
-          "The best on coding with AI, distilled into practical digests: podcasts, articles, papers, books, skills and prompts.",
+          "Practical guides and summaries on coding with AI — clear enough for beginners, useful enough for experienced developers.",
       },
       { name: "theme-color", content: "#FBF9F6" },
     ],

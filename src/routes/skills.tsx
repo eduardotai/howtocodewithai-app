@@ -5,7 +5,7 @@ import { Shell, copyText, useFlash, type CmdConfig } from "@/components/shell";
 import { useLang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/skills")({
-  head: () => ({ meta: [{ title: "Skills — howtocodewithai.app" }] }),
+  head: () => ({ meta: [{ title: "Prompts & Skills — howtocodewithai.app" }] }),
   component: Skills,
 });
 
@@ -14,75 +14,75 @@ type Cat = "todas" | "planejamento" | "execucao" | "revisao";
 const CATS: { key: Cat; label: string }[] = [
   { key: "todas", label: "All (6)" },
   { key: "planejamento", label: "Planning" },
-  { key: "execucao", label: "Execution" },
-  { key: "revisao", label: "Review & Retro" },
+  { key: "execucao", label: "Building" },
+  { key: "revisao", label: "Review & Improvement" },
 ];
 
 const CAT_LABEL: Record<Cat, string> = {
   todas: "",
   planejamento: "Planning",
-  execucao: "Execution",
-  revisao: "Review & Retro",
+  execucao: "Building",
+  revisao: "Review & Improvement",
 };
 
 const SKILLS: { cmd: string; cat: Cat; title: string; body: string; prompt: string; step: string }[] = [
   {
     cmd: "/grill-with-docs",
     cat: "planejamento",
-    title: "Alignment with Docs and ADRs",
-    body: "Forces the agent to read the glossary and architecture decisions before suggesting any code.",
-    prompt: "Read docs/glossary.md and docs/adr/*.md. Ask about ambiguities before proposing a plan or code.",
-    step: "Loop step 1",
+    title: "Align before coding",
+    body: "Gets the AI to read your project docs first and ask clarifying questions before writing any code.",
+    prompt: "Read our project docs and decision notes (docs/glossary.md, docs/adr/*.md). Ask me about anything unclear before proposing a plan or code.",
+    step: "Step 1",
   },
   {
     cmd: "/to-spec",
     cat: "planejamento",
-    title: "Conversation to Spec",
-    body: "Consolidates decisions into a Markdown contract with acceptance criteria and explicit out-of-scope items.",
-    prompt: "Turn our discussion into spec.md with: Goal, Acceptance Criteria, Out of Scope and Risks.",
-    step: "Loop step 2",
+    title: "Turn a chat into a clear plan",
+    body: "Saves what you agreed on into a short plan listing the goal, what 'done' looks like, and what to leave out.",
+    prompt: "Turn our discussion into a short spec.md with: Goal, What Done Looks Like, Out of Scope, and Risks.",
+    step: "Step 2",
   },
   {
     cmd: "/implement-spec",
     cat: "execucao",
-    title: "Implementation in the Smart Zone",
-    body: "Runs a single ticket in a dedicated worktree, keeping context under 150k tokens.",
-    prompt: "Implement only Ticket #2 from spec.md. Do not touch modules outside the scope and validate with the interface tests.",
-    step: "Steps 3 and 4",
+    title: "Build one small task at a time",
+    body: "Keeps the AI focused on a single task so the conversation stays short and accurate (under ~150k tokens).",
+    prompt: "Implement only Task #2 from spec.md. Don't change unrelated files, and verify your work with tests.",
+    step: "Steps 3 & 4",
   },
   {
     cmd: "/code-review",
     cat: "revisao",
-    title: "Review by Merge Danger",
-    body: "Classifies changes by reversibility (one-way vs two-way door) and blast radius.",
-    prompt: "Review this diff focusing on: 1) irreversible decisions (DB/public API), 2) blast radius and 3) deviations from spec.md.",
-    step: "Loop step 5",
+    title: "Review by risk, not line by line",
+    body: "Spot changes that are hard to undo, see what else could break, and check that the result matches your plan.",
+    prompt: "Review these changes focusing on: 1) hard-to-reverse decisions (database or public APIs), 2) what else in the app could break, and 3) anything that drifts from spec.md.",
+    step: "Step 5",
   },
   {
     cmd: "/retro",
     cat: "revisao",
-    title: "Recurring Error to Rule",
-    body: "Turns repeated failures into lint rules, stricter types or permanent tests in the repo.",
-    prompt: "Based on this PR's comments, propose an ESLint rule, TypeScript type or test that keeps the error from coming back.",
-    step: "Loop step 6",
+    title: "Turn recurring mistakes into rules",
+    body: "Converts feedback from code reviews into automated checks — lint rules, types, or tests — so the same bug doesn't come back.",
+    prompt: "Based on the review comments in this PR, suggest a linter rule, TypeScript check, or test that prevents this mistake from happening again.",
+    step: "Step 6",
   },
   {
     cmd: "/improve-codebase-architecture",
     cat: "execucao",
-    title: "Deep Modules",
-    body: "Finds shallow, tangled modules to consolidate them behind a narrow, testable interface.",
-    prompt: "Map where there is excessive coupling in this folder and suggest how to merge it into a deep module with a minimal interface.",
-    step: "Long-term Health",
+    title: "Simplify tangled code",
+    body: "Finds overly split, messy files and suggests how to group them behind a cleaner, easier-to-test interface.",
+    prompt: "Look at this folder, point out where files are too tangled together, and suggest how to simplify them into a clean module with a small public interface.",
+    step: "Code Health",
   },
 ];
 
 const SKILLS_CMD: CmdConfig = {
-  placeholder: "Search skills or entries...",
-  heading: "QUICK NAVIGATION",
+  placeholder: "Search prompts, skills, or summaries...",
+  heading: "QUICK LINKS",
   links: [
-    { label: "Home Hub", meta: "Home", to: "/" },
-    { label: "How to really code with AI", meta: "Evergreen", accent: true, to: "/entries/$slug", params: { slug: "matt-pocock-networkchuck" } },
-    { label: "Digital Garden", meta: "Notes", to: "/jardim" },
+    { label: "Home", meta: "Start", to: "/" },
+    { label: "How to really code with AI", meta: "Core guide", accent: true, to: "/entries/$slug", params: { slug: "matt-pocock-networkchuck" } },
+    { label: "Field Notes", meta: "Notes", to: "/jardim" },
   ],
 };
 
@@ -94,11 +94,11 @@ function Skills() {
   return (
     <Shell active="skills" cmd={SKILLS_CMD} footerBordered>
       <CatalogHero
-        kicker="Repository Skills & Prompts"
-        title="Reusable commands for every step of the cycle."
-        lead="Copy the structured prompts from the six core skills used in the Matt Pocock × NetworkChuck method to keep code readable in the long run."
+        kicker="Prompts & Skills"
+        title="Ready-to-use prompts for every step of coding with AI."
+        lead="Copy these six prompts — adapted from the Matt Pocock × NetworkChuck workflow — to plan better, avoid messy code, and catch bugs early."
       >
-        <FilterChips label="Filter skills by phase" value={cat} onChange={setCat} options={CATS} />
+        <FilterChips label="Filter prompts by stage" value={cat} onChange={setCat} options={CATS} />
       </CatalogHero>
 
       <section className="bg-light-surface-container-low">

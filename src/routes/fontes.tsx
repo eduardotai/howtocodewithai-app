@@ -14,8 +14,8 @@ type Format = "todos" | "podcast" | "artigo" | "livro";
 const FORMATS: { key: Format; label: string }[] = [
   { key: "todos", label: "All formats (7)" },
   { key: "podcast", label: "Podcasts & Interviews" },
-  { key: "artigo", label: "Articles & Papers" },
-  { key: "livro", label: "Books & Skills" },
+  { key: "artigo", label: "Articles & Research" },
+  { key: "livro", label: "Books & Prompts" },
 ];
 
 const ENTRY = { to: "/entries/$slug", params: { slug: "matt-pocock-networkchuck" } } as const;
@@ -36,9 +36,9 @@ const SOURCES: {
     icon: "podcasts",
     kind: "PODCAST · 1H 42M",
     title: "Matt Pocock × NetworkChuck",
-    body: "A conversation about the 6-step loop, the 150k-token smart zone and why the strategic layer is human.",
-    status: "Digest published",
-    cta: "Read wrap-up",
+    body: "A deep dive into the 6-step coding workflow, why staying under 150k tokens matters, and why humans still own long-term code quality.",
+    status: "Published",
+    cta: "Read summary",
     link: ENTRY,
   },
   {
@@ -46,9 +46,9 @@ const SOURCES: {
     icon: "article",
     kind: "ARTICLE · ANTHROPIC",
     title: "Building Effective Agents",
-    body: "When to use deterministic workflows instead of autonomous agents and how to keep tools simple.",
+    body: "When a simple step-by-step workflow works better than an autonomous AI agent — and how to keep tools easy to understand.",
     status: "Growing",
-    cta: "View notes",
+    cta: "Read notes",
     link: ENTRY,
   },
   {
@@ -64,11 +64,11 @@ const SOURCES: {
   {
     format: "artigo",
     icon: "science",
-    kind: "PAPER · STANFORD",
+    kind: "RESEARCH · STANFORD",
     title: "Lost in the Middle",
-    body: "Why models lose attention in the middle of long windows and how to compact context before each task.",
-    status: "Evergreen",
-    cta: "View findings",
+    body: "Why AI models pay most attention to the start and end of a chat — and how keeping context short prevents forgotten rules.",
+    status: "Core guide",
+    cta: "See takeaways",
     link: ENTRY,
   },
   {
@@ -76,27 +76,27 @@ const SOURCES: {
     icon: "menu_book",
     kind: "BOOK · OUSTERHOUT",
     title: "A Philosophy of Software Design",
-    body: "Deep modules with narrow interfaces: the foundation for agents to change code without breaking tests.",
-    status: "Core shelf",
-    cta: "Open shelf",
+    body: "How to design clean, self-contained modules so both humans and AI can change code without breaking unrelated features.",
+    status: "Reading list",
+    cta: "View books",
     link: { to: "/jardim" },
   },
   {
     format: "livro",
     icon: "terminal",
-    kind: "SKILLS · REPOSITORY",
+    kind: "PROMPTS · REPOSITORY",
     title: "Matt Pocock's Skills Pack",
-    body: "Ready-made grill-with-docs, to-spec, code-review and retro prompts extracted from real workflows.",
-    status: "6 skills",
+    body: "Ready-to-copy prompts for planning, writing short specs, reviewing risky changes, and preventing recurring bugs.",
+    status: "6 prompts",
     cta: "Copy prompts",
     link: { to: "/skills" },
   },
   {
     format: "podcast",
     icon: "mic",
-    kind: "INTERVIEW · NEXT ISSUE",
+    kind: "INTERVIEW · UP NEXT",
     title: "AI in Small Teams",
-    body: "How lean teams use parallel worktrees and deterministic CI without losing deploy speed.",
+    body: "How small teams run AI tasks in parallel and ship fast without breaking production.",
     status: "Seed",
     cta: "Coming soon",
     link: ENTRY,
@@ -104,12 +104,12 @@ const SOURCES: {
 ];
 
 const FONTES_CMD: CmdConfig = {
-  placeholder: "Search sources, podcasts or digests...",
-  heading: "QUICK NAVIGATION",
+  placeholder: "Search sources, podcasts, or summaries...",
+  heading: "QUICK LINKS",
   links: [
-    { label: "Digest Hub", meta: "Home", to: "/" },
-    { label: "Digest: Matt Pocock × NetworkChuck", meta: "Podcast", accent: true, ...ENTRY },
-    { label: "Skills Catalog", meta: "6 skills", to: "/skills" },
+    { label: "Home", meta: "Start", to: "/" },
+    { label: "Summary: Matt Pocock × NetworkChuck", meta: "Podcast", accent: true, ...ENTRY },
+    { label: "Prompts & Skills", meta: "6 prompts", to: "/skills" },
   ],
 };
 
@@ -118,12 +118,12 @@ function Fontes() {
   const { t } = useLang();
 
   return (
-    <Shell active="fontes" cmd={FONTES_CMD} tagline="Two digests a week on AI-assisted engineering, without the noise.">
+    <Shell active="fontes" cmd={FONTES_CMD} tagline="Two practical summaries a week on coding with AI — without the hype.">
       <CatalogHero
-        kicker="Curation Radar"
-        extra="2 wrap-ups a week"
-        title="Where the hub's digests come from."
-        lead="We follow podcasts, interviews, technical articles, papers, books and skill repositories to turn hours of dense material into concise digests — twice a week."
+        kicker="Curated Sources"
+        extra="2 summaries a week"
+        title="Where our summaries come from."
+        lead="We follow podcasts, interviews, articles, research papers, books, and open prompt libraries — turning hours of dense material into short, practical reads twice a week."
       >
         <FilterChips label="Filter sources by format" value={format} onChange={setFormat} options={FORMATS} />
       </CatalogHero>
