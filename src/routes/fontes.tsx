@@ -12,13 +12,14 @@ export const Route = createFileRoute("/fontes")({
 type Format = "todos" | "podcast" | "artigo" | "livro";
 
 const FORMATS: { key: Format; label: string }[] = [
-  { key: "todos", label: "All formats (6)" },
+  { key: "todos", label: "All formats (7)" },
   { key: "podcast", label: "Podcasts & Interviews" },
   { key: "artigo", label: "Articles & Research" },
   { key: "livro", label: "Books & Prompts" },
 ];
 
 const ENTRY = { to: "/entries/$slug", params: { slug: "matt-pocock-networkchuck" } } as const;
+const ARTICLE = { to: "/entries/$slug", params: { slug: "agentic-dev-setup-omarchy" } } as const;
 
 const SOURCES: {
   format: Format;
@@ -49,6 +50,16 @@ const SOURCES: {
     status: "Growing",
     cta: "Read notes",
     link: ENTRY,
+  },
+  {
+    format: "artigo",
+    icon: "terminal",
+    kind: "FIELD REPORT · OMARCHY",
+    title: "Agentic Setup on Omarchy Linux",
+    body: "How we organized five repositories with Herdr worktrees, guardrails, just verify, and a four-role AI team — plus what broke in real testing.",
+    status: "Growing",
+    cta: "Read field report",
+    link: ARTICLE,
   },
   {
     format: "artigo",

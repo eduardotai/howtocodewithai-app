@@ -12,7 +12,7 @@ export const Route = createFileRoute("/jardim")({
 type Stage = "todos" | "perene" | "cultivo" | "semente";
 
 const STAGES: { key: Stage; label: ReactNode }[] = [
-  { key: "todos", label: "All notes (6)" },
+  { key: "todos", label: "All notes (7)" },
   { key: "perene", label: <StageLabel icon="eco" text="Core guide" /> },
   { key: "cultivo", label: <StageLabel icon="spa" text="Growing" /> },
   { key: "semente", label: <StageLabel icon="lightbulb" text="Seed" /> },
@@ -25,6 +25,7 @@ const STAGE_META = {
 } as const;
 
 const ENTRY = { to: "/entries/$slug", params: { slug: "matt-pocock-networkchuck" } } as const;
+const ARTICLE = { to: "/entries/$slug", params: { slug: "agentic-dev-setup-omarchy" } } as const;
 
 const NOTES: { stage: Exclude<Stage, "todos">; topic: string; title: string; link: { to: NonNullable<LinkProps["to"]>; params?: Record<string, string> } }[] = [
   { stage: "perene", topic: "Matt Pocock × NetworkChuck", title: "How to really code with AI", link: ENTRY },
@@ -33,6 +34,7 @@ const NOTES: { stage: Exclude<Stage, "todos">; topic: string; title: string; lin
   { stage: "cultivo", topic: "Testing & Review", title: "Reviewing by risk: easy-to-undo vs. hard-to-reverse changes", link: ENTRY },
   { stage: "semente", topic: "Agents & Tools", title: "Running AI tasks in parallel without code conflicts", link: { to: "/skills" } },
   { stage: "semente", topic: "Open Source", title: "Open source with AI: why good bug reports beat rushed PRs", link: ENTRY },
+  { stage: "cultivo", topic: "Omarchy · Herdr · Multi-Model", title: "Agentic Setup on Omarchy Linux", link: ARTICLE },
 ];
 
 const BOOKS = [

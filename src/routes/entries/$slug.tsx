@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 import { Icon, ReadingModeSwitch, Shell, copyText, useFlash, type CmdConfig } from "@/components/shell";
-import { STAGE_EN, getEntry, type Entry } from "@/lib/entries";
+import { STAGE_EN, getEntry, type ArticleBlock, type ArticleSection, type Entry } from "@/lib/entries";
 import { useLang } from "@/lib/i18n";
 import { getPublished } from "@/lib/drafts";
 
@@ -41,14 +41,140 @@ const ENTRY_CMD: CmdConfig = {
 const STAGE_ICON = { Perene: "eco", "Em Cultivo": "spa", Semente: "lightbulb" } as const;
 
 function toc(entry: Entry, t: (text: string) => string) {
+  // Same order as the sections rendered in EntryPage.
   return [
-    entry.body && { id: "key-points", label: t("Key points") },
+    ...(entry.sections ?? []).map((section) => ({ id: section.id, label: t(section.title) })),
     entry.steps && { id: "loop", label: `${t("Workflow")} (${entry.steps.length} ${t("steps")})` },
-    entry.dos && { id: "dos-donts", label: t("What works & what to avoid") },
+    entry.dos && entry.donts && { id: "dos-donts", label: t("What works & what to avoid") },
+    entry.body && { id: "key-points", label: t("Key points") },
     entry.findings && { id: "findings", label: t("Key takeaways") },
     entry.skills && { id: "skills", label: t("Ready-to-use skills") },
     entry.books && { id: "books", label: t("Recommended reading") },
   ].filter((item): item is { id: string; label: string } => Boolean(item));
+}
+
+// Palette links keep the original English titles: CommandModal translates labels itself.
+function sectionsCmd(sections: ArticleSection[]): CmdConfig {
+  return {
+    placeholder: "Search sections...",
+    heading: "ON THIS PAGE",
+    links: sections.map((section, index) => ({ label: section.title, meta: "", accent: index === 0, hash: section.id })),
+  };
+}
+
+const CALLOUT_TONE = {
+  info: { icon: "info", box: "bg-light-surface-container-low border-light-outline-variant", accent: "text-light-primary" },
+  warn: { icon: "warning", box: "bg-light-secondary-container/40 border-light-secondary", accent: "text-light-secondary" },
+  danger: { icon: "warning", box: "bg-light-surface-container-low border-light-error", accent: "text-light-error" },
+} as const;
+
+function CodeBlock({ block }: { block: Extract<ArticleBlock, { kind: "code" }> }) {
+  const { t } = useLang();
+  const [copied, flashCopied] = useFlash(1800);
+  return (
+    <figure className="flex flex-col gap-gutter-xs">
+      <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+        <div className="flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-xs border-b border-light-outline-variant bg-light-surface-container-low">
+          <span className="font-mono text-label-sm text-light-on-surface-variant uppercase tracking-wider">{block.lang}</span>
+          <button
+            type="button"
+            onClick={() => {
+              copyText(block.code);
+              flashCopied("copied");
+            }}
+            className="inline-flex items-center gap-gutter-xs font-mono text-label-sm text-light-primary hover:text-light-secondary transition-colors duration-state-change"
+          >
+            <Icon name={copied ? "check" : "content_copy"} className="text-label-lg" />
+            <span aria-live="polite">{copied ? t("Copied") : t("Copy")}</span>
+          </button>
+        </div>
+        <pre className="overflow-x-auto p-gutter-md">
+          <code className="font-mono text-label-sm text-light-on-surface whitespace-pre">{block.code}</code>
+        </pre>
+      </div>
+      {block.caption ? (
+        <figcaption className="font-mono text-label-sm text-light-on-surface-variant text-pretty">{t(block.caption)}</figcaption>
+      ) : null}
+    </figure>
+  );
+}
+
+function SectionBlock({ block }: { block: ArticleBlock }) {
+  const { t } = useLang();
+  switch (block.kind) {
+    case "p":
+      return <p className="font-body text-body-md text-light-on-surface text-pretty max-w-prose">{t(block.text)}</p>;
+    case "list": {
+      const ListTag = block.ordered ? "ol" : "ul";
+      return (
+        <ListTag
+          className={`flex flex-col gap-gutter-sm pl-gutter-lg font-body text-body-md text-light-on-surface max-w-prose ${
+            block.ordered ? "list-decimal" : "list-disc"
+          }`}
+        >
+          {block.items.map((item, index) => (
+            <li key={`${index}-${item.slice(0, 24)}`} className="text-pretty">
+              {t(item)}
+            </li>
+          ))}
+        </ListTag>
+      );
+    }
+    case "code":
+      return <CodeBlock block={block} />;
+    case "callout": {
+      const tone = CALLOUT_TONE[block.tone];
+      return (
+        <aside className={`border rounded-md p-gutter-md md:p-gutter-lg flex items-start gap-gutter-sm ${tone.box}`}>
+          <Icon name={tone.icon} className={`text-title-lg shrink-0 ${tone.accent}`} />
+          <div className="flex flex-col gap-gutter-xs">
+            <strong className={`font-title text-title-md ${tone.accent}`}>{t(block.title)}</strong>
+            <p className="font-body text-body-md text-light-on-surface text-pretty">{t(block.text)}</p>
+          </div>
+        </aside>
+      );
+    }
+    case "table":
+      return (
+        <div className="overflow-x-auto bg-light-surface-container-lowest border border-light-outline-variant rounded-md">
+          <table className="w-full min-w-[32rem] border-collapse text-left">
+            <thead className="bg-light-surface-container-low">
+              <tr>
+                {block.head.map((cell) => (
+                  <th
+                    key={cell}
+                    scope="col"
+                    className="px-gutter-md py-gutter-sm font-mono text-label-sm text-light-on-surface-variant uppercase tracking-wider border-b border-light-outline-variant"
+                  >
+                    {t(cell)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-light-outline-variant">
+              {block.rows.map((row, rowIndex) => (
+                <tr key={`${rowIndex}-${row[0]}`}>
+                  {row.map((cell, cellIndex) => (
+                    <td
+                      key={`${cellIndex}-${cell.slice(0, 24)}`}
+                      className={`px-gutter-md py-gutter-sm align-top font-body text-body-md text-pretty ${
+                        cellIndex === 0 ? "text-light-on-surface font-medium" : "text-light-on-surface-variant"
+                      }`}
+                    >
+                      {t(cell)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+    default: {
+      const unreachable: never = block;
+      return unreachable;
+    }
+  }
 }
 
 function SectionHeading({ kicker, title }: { kicker: string; title: string }) {
@@ -69,7 +195,7 @@ function EntryPage() {
   const [copied, flashCopied] = useFlash(1800);
 
   return (
-    <Shell active="sinteses" cmd={entry.steps ? ENTRY_CMD : undefined} footerBordered>
+    <Shell active="sinteses" cmd={entry.sections ? sectionsCmd(entry.sections) : entry.steps ? ENTRY_CMD : undefined} footerBordered>
       <div className="max-w-[1200px] mx-auto px-gutter-md md:px-gutter-lg py-gutter-xl md:py-section grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
         <aside className="lg:col-span-3 lg:sticky lg:top-24 flex flex-col gap-gutter-lg">
           <Link
@@ -116,7 +242,7 @@ function EntryPage() {
             </div>
             <div className="pt-gutter-xs border-t border-light-outline-variant flex flex-col gap-gutter-xs">
               <span className="font-mono text-label-sm text-light-on-surface-variant">{t("SOURCE")}</span>
-              <span className="font-mono text-label-sm text-light-on-surface break-all">{entry.origin ?? entry.source}</span>
+              <span className="font-mono text-label-sm text-light-on-surface break-all">{t(entry.origin ?? entry.source)}</span>
             </div>
             {entry.facts?.map((fact) => (
               <div
@@ -157,8 +283,21 @@ function EntryPage() {
             ) : null}
           </header>
 
+          {entry.sections?.map((section) => (
+            <section
+              key={section.id}
+              id={section.id}
+              className="scroll-mt-24 flex flex-col gap-gutter-lg pb-gutter-xl border-b border-light-outline-variant"
+            >
+              <SectionHeading kicker={section.kicker} title={section.title} />
+              {section.blocks.map((block, index) => (
+                <SectionBlock key={`${section.id}-${index}`} block={block} />
+              ))}
+            </section>
+          ))}
+
           {entry.steps ? (
-            <section id="loop" className="flex flex-col gap-gutter-lg pb-gutter-xl border-b border-light-outline-variant">
+            <section id="loop" className="scroll-mt-24 flex flex-col gap-gutter-lg pb-gutter-xl border-b border-light-outline-variant">
               <SectionHeading kicker="Workflow" title="The 6-Step Workflow" />
               <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md items-stretch">
                 {entry.steps.map((step, index) => (
@@ -196,7 +335,7 @@ function EntryPage() {
           ) : null}
 
           {entry.dos && entry.donts ? (
-            <section id="dos-donts" className="flex flex-col gap-gutter-lg pb-gutter-xl border-b border-light-outline-variant">
+            <section id="dos-donts" className="scroll-mt-24 flex flex-col gap-gutter-lg pb-gutter-xl border-b border-light-outline-variant">
               <SectionHeading kicker="Good Habits" title="What works & what to avoid" />
               <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-light-outline-variant">
                 <div className="p-gutter-lg flex flex-col gap-gutter-md">
@@ -232,7 +371,7 @@ function EntryPage() {
           ) : null}
 
           {entry.body ? (
-            <section id="key-points" className="flex flex-col gap-gutter-lg pb-gutter-xl border-b border-light-outline-variant">
+            <section id="key-points" className="scroll-mt-24 flex flex-col gap-gutter-lg pb-gutter-xl border-b border-light-outline-variant">
               <SectionHeading kicker="Summary" title="Key points" />
               <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md md:p-gutter-lg">
                 <p className="font-body text-body-md text-light-on-surface whitespace-pre-line text-pretty">{entry.body}</p>
@@ -241,7 +380,7 @@ function EntryPage() {
           ) : null}
 
           {entry.findings ? (
-            <section id="findings" className="flex flex-col gap-gutter-lg pb-gutter-xl border-b border-light-outline-variant">
+            <section id="findings" className="scroll-mt-24 flex flex-col gap-gutter-lg pb-gutter-xl border-b border-light-outline-variant">
               <SectionHeading kicker="Takeaways" title="Key takeaways" />
               <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md divide-y divide-light-outline-variant">
                 {entry.findings.map((item) => (
@@ -259,7 +398,7 @@ function EntryPage() {
               {entry.skills ? (
                 <div
                   id="skills"
-                  className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
+                  className="scroll-mt-24 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
                 >
                   <div className="flex items-center justify-between gap-gutter-sm">
                     <h2 className="font-headline text-headline-md text-light-on-surface">{t("Ready-to-use skills")}</h2>
@@ -288,7 +427,7 @@ function EntryPage() {
               {entry.books ? (
                 <div
                   id="books"
-                  className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
+                  className="scroll-mt-24 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
                 >
                   <h2 className="font-headline text-headline-md text-light-on-surface">{t("Recommended reading")}</h2>
                   <ul className="divide-y divide-light-outline-variant">
