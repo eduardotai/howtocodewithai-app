@@ -13,9 +13,26 @@ const HUB_CMD: CmdConfig = {
   placeholder: "Search guides, prompts, or notes...",
   heading: "QUICK ACCESS",
   links: [
-    { label: "Less noise, better code (AGENTS.md)", meta: "Core guide", accent: true, hash: "jardim" },
+    {
+      label: "All code is slop unless your environment stops it",
+      meta: "Talk & X Summary",
+      accent: true,
+      to: "/entries/$slug",
+      params: { slug: "lauren-tan-slop-free-agents" },
+    },
+    {
+      label: "How to really code with AI",
+      meta: "Core guide",
+      to: "/entries/$slug",
+      params: { slug: "matt-pocock-networkchuck" },
+    },
+    {
+      label: "Agentic Setup on Omarchy Linux",
+      meta: "Field Report",
+      to: "/entries/$slug",
+      params: { slug: "agentic-dev-setup-omarchy" },
+    },
     { label: "Before & After: clearer prompts", meta: "Examples", hash: "metodo" },
-    { label: "Critical review prompt", meta: "Prompt", hash: "prompts" },
   ],
 };
 
@@ -33,38 +50,52 @@ const TOPICS = [
   { key: "agentes", label: "Agents & Tools" },
 ];
 
-const FEATURED = { topic: "contexto", audience: ["avancado", "times"] };
+const FEATURED = { topic: "contexto", audience: ["iniciante", "avancado", "times"] };
 const FIELD_REPORT = { topic: "agentes", audience: ["avancado", "times"] };
 
 const GUIDES = [
   {
-    topic: "contexto",
-    audience: ["iniciante", "avancado"],
-    icon: "eco",
-    stage: "Core guide · 6 min",
-    title: "Your first AI workflow without blindly copying code",
-    body: "Learn how to ask the AI to explain what it wrote, check packages before installing them, and stay in control of your project from day one.",
-    who: "Beginners",
-    theme: "Getting Started",
-  },
-  {
+    slug: "lauren-tan-slop-free-agents",
     topic: "revisao",
     audience: ["avancado", "times"],
-    icon: "spa",
-    stage: "Growing · 8 min",
-    title: "Write the key checks before asking AI for code",
-    body: "Spell out the rules that must never break first, then let the AI write the code inside clear, testable guardrails.",
+    icon: "eco",
+    stage: "Core guide · 8 min",
+    title: "All code is slop unless your environment stops it",
+    body: "Why automating a sloppy inner loop just produces faster slop — and how pushing rules from prose into architecture, linters, CI, and runtime proof lets agents ship at scale with ~0.5% reverts.",
     who: "Intermediate & Advanced",
     theme: "Testing & Review",
   },
   {
+    slug: "anthropic-effective-agents-context",
     topic: "agentes",
     audience: ["avancado", "times"],
-    icon: "lightbulb",
-    stage: "Seed · 5 min",
-    title: "Connecting AI tools (MCP) without leaking passwords or keys",
-    body: "Practical ways to limit permissions, isolate environments, and track what local AI agents can access.",
+    icon: "eco",
+    stage: "Core guide · 9 min",
+    title: "Building effective agents and engineering their context",
+    body: "When simple composable workflows beat autonomous agents, how to design clear tools (ACI), and how compaction, external notes, and subagents protect a model's finite attention budget.",
     who: "Teams",
+    theme: "Agents & Tools",
+  },
+  {
+    slug: "context-rot-lost-in-the-middle",
+    topic: "contexto",
+    audience: ["iniciante", "avancado", "times"],
+    icon: "eco",
+    stage: "Core guide · 7 min",
+    title: "Lost in the middle and context rot: why shorter context wins",
+    body: "What Stanford's U-shaped attention curve and Chroma's 18-model Context Rot study prove about long prompts — and how to structure context so your coding agent stops forgetting rules.",
+    who: "All levels",
+    theme: "Context & Planning",
+  },
+  {
+    slug: "mitchell-hashimoto-ai-adoption",
+    topic: "agentes",
+    audience: ["iniciante", "avancado"],
+    icon: "spa",
+    stage: "Growing · 8 min",
+    title: "My AI adoption journey: six steps from skeptic to harness engineering",
+    body: "How the co-founder of HashiCorp and creator of Ghostty moved past browser chatbots to terminal coding agents — calibrating trust by reproducing his own work and engineering the harness.",
+    who: "Beginners",
     theme: "Agents & Tools",
   },
 ];
@@ -140,7 +171,7 @@ function Home() {
             <div className="flex flex-wrap items-center gap-gutter-md">
               <Link
                 to="/entries/$slug"
-                params={{ slug: "matt-pocock-networkchuck" }}
+                params={{ slug: "lauren-tan-slop-free-agents" }}
                 className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm bg-light-primary text-light-on-primary rounded border border-light-primary hover:bg-light-primary-container transition-colors duration-state-change ease-state-change"
               >
                 <Icon name="arrow_forward" className="text-title-md" />
@@ -291,20 +322,20 @@ function Home() {
                     <Icon name="eco" className="text-label-lg" />
                     {t("Core guide")}
                   </span>
-                  <span className="font-mono text-label-sm text-light-on-surface-variant tabular-nums">{t("FEATURED GUIDE · 12 MIN")}</span>
-                  <span className="font-mono text-label-sm text-light-on-surface-variant">{t("Intermediate, Advanced & Teams")}</span>
+                  <span className="font-mono text-label-sm text-light-on-surface-variant tabular-nums">{t("FEATURED GUIDE · PODCAST")}</span>
+                  <span className="font-mono text-label-sm text-light-on-surface-variant">Matt Pocock × NetworkChuck</span>
                 </div>
 
                 <h3 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface text-balance">
-                  {t("Less noise, better code: why huge prompts backfire")}
+                  {t("How to really code with AI")}
                 </h3>
 
                 <p className="font-body text-body-lg text-light-on-surface-variant text-pretty">
-                  {t("Giving the AI fewer files — focused on the rules that matter, how your data is structured, and one clear example — cuts down on made-up code and makes changes much easier to review.")}
+                  {t("A practical 6-step workflow: align first, write a short plan, break into small tasks, build in parallel, review by risk, and turn mistakes into permanent rules.")}
                 </p>
 
                 <div className="pt-gutter-sm flex flex-wrap items-center justify-between gap-gutter-md border-t border-light-outline-variant">
-                  <span className="font-mono text-label-sm text-light-on-surface-variant">{t("Includes an AGENTS.md template and review checklist")}</span>
+                  <span className="font-mono text-label-sm text-light-on-surface-variant">{t("Includes 6 copyable skills and recommended books")}</span>
                   <Link
                     to="/entries/$slug"
                     params={{ slug: "matt-pocock-networkchuck" }}
@@ -348,11 +379,12 @@ function Home() {
           ) : null}
 
           {guides.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg items-stretch">
               {guides.map((guide) => (
-                <a
-                  key={t(guide.title)}
-                  href="#metodo"
+                <Link
+                  key={guide.slug}
+                  to="/entries/$slug"
+                  params={{ slug: guide.slug }}
                   className="group h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md hover:bg-light-surface-container-low card-lift"
                 >
                   <div className="flex flex-col gap-gutter-sm">
@@ -370,12 +402,12 @@ function Home() {
                     <span className="font-mono text-label-sm text-light-on-surface-variant">{t(guide.who)}</span>
                     <span className="font-mono text-label-sm text-light-on-surface-variant">{t(guide.theme)}</span>
                   </footer>
-                </a>
+                </Link>
               ))}
             </div>
           ) : null}
 
-          {!showFeatured && guides.length === 0 ? (
+          {!showFeatured && !showFieldReport && guides.length === 0 ? (
             <p className="font-body text-body-md text-light-on-surface-variant py-gutter-lg text-center border border-dashed border-light-outline-variant rounded-md">
               {t("No guide matches these filters yet. Select \"All levels\" and \"All topics\" to see everything.")}
             </p>

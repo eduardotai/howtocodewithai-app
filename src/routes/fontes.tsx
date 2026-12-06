@@ -12,14 +12,18 @@ export const Route = createFileRoute("/fontes")({
 type Format = "todos" | "podcast" | "artigo" | "livro";
 
 const FORMATS: { key: Format; label: string }[] = [
-  { key: "todos", label: "All formats (7)" },
-  { key: "podcast", label: "Podcasts & Interviews" },
+  { key: "todos", label: "All formats (8)" },
+  { key: "podcast", label: "Podcasts & Talks" },
   { key: "artigo", label: "Articles & Research" },
   { key: "livro", label: "Books & Prompts" },
 ];
 
-const ENTRY = { to: "/entries/$slug", params: { slug: "matt-pocock-networkchuck" } } as const;
-const ARTICLE = { to: "/entries/$slug", params: { slug: "agentic-dev-setup-omarchy" } } as const;
+const MATT_ENTRY = { to: "/entries/$slug", params: { slug: "matt-pocock-networkchuck" } } as const;
+const OMARCHY_ENTRY = { to: "/entries/$slug", params: { slug: "agentic-dev-setup-omarchy" } } as const;
+const LAUREN_ENTRY = { to: "/entries/$slug", params: { slug: "lauren-tan-slop-free-agents" } } as const;
+const ANTHROPIC_ENTRY = { to: "/entries/$slug", params: { slug: "anthropic-effective-agents-context" } } as const;
+const CONTEXT_ROT_ENTRY = { to: "/entries/$slug", params: { slug: "context-rot-lost-in-the-middle" } } as const;
+const MITCHELL_ENTRY = { to: "/entries/$slug", params: { slug: "mitchell-hashimoto-ai-adoption" } } as const;
 
 const SOURCES: {
   format: Format;
@@ -39,17 +43,17 @@ const SOURCES: {
     body: "A deep dive into the 6-step coding workflow, why staying under 150k tokens matters, and why humans still own long-term code quality.",
     status: "Published",
     cta: "Read summary",
-    link: ENTRY,
+    link: MATT_ENTRY,
   },
   {
-    format: "artigo",
-    icon: "article",
-    kind: "ARTICLE · ANTHROPIC",
-    title: "Building Effective Agents",
-    body: "When a simple step-by-step workflow works better than an autonomous AI agent — and how to keep tools easy to understand.",
-    status: "Growing",
-    cta: "Read notes",
-    link: ENTRY,
+    format: "podcast",
+    icon: "mic",
+    kind: "KEYNOTE · X · PSTACK",
+    title: "Lauren Tan (@poteto) — All Code Is Slop",
+    body: "How pushing rules from prose into architecture, linters, CI, and runtime verification lets high-output teams ship with ~0.5% reverts.",
+    status: "Published",
+    cta: "Read summary",
+    link: LAUREN_ENTRY,
   },
   {
     format: "artigo",
@@ -57,19 +61,39 @@ const SOURCES: {
     kind: "FIELD REPORT · OMARCHY",
     title: "Agentic Setup on Omarchy Linux",
     body: "How we organized five repositories with Herdr worktrees, guardrails, just verify, and a four-role AI team — plus what broke in real testing.",
-    status: "Growing",
+    status: "Published",
     cta: "Read field report",
-    link: ARTICLE,
+    link: OMARCHY_ENTRY,
+  },
+  {
+    format: "artigo",
+    icon: "article",
+    kind: "ARTICLES · ANTHROPIC",
+    title: "Building Effective Agents & Context Engineering",
+    body: "When simple composable workflows beat autonomous agents, how to design clear tools (ACI), and how compaction, notes, and subagents guard attention.",
+    status: "Published",
+    cta: "Read guide",
+    link: ANTHROPIC_ENTRY,
   },
   {
     format: "artigo",
     icon: "science",
-    kind: "RESEARCH · STANFORD",
-    title: "Lost in the Middle",
-    body: "Why AI models pay most attention to the start and end of a chat — and how keeping context short prevents forgotten rules.",
-    status: "Core guide",
-    cta: "See takeaways",
-    link: ENTRY,
+    kind: "RESEARCH · STANFORD & CHROMA",
+    title: "Lost in the Middle & Context Rot",
+    body: "Why AI models pay most attention to prompt boundaries and why Chroma's 18-model study proves accuracy decays as context length and distractors grow.",
+    status: "Published",
+    cta: "Read research",
+    link: CONTEXT_ROT_ENTRY,
+  },
+  {
+    format: "artigo",
+    icon: "description",
+    kind: "ESSAY · MITCHELL HASHIMOTO",
+    title: "My AI Adoption Journey",
+    body: "Six practical steps from skeptic to daily terminal agents — reproducing your own work, end-of-day runs, and engineering the harness.",
+    status: "Published",
+    cta: "Read summary",
+    link: MITCHELL_ENTRY,
   },
   {
     format: "livro",
@@ -91,16 +115,6 @@ const SOURCES: {
     cta: "Copy prompts",
     link: { to: "/skills" },
   },
-  {
-    format: "podcast",
-    icon: "mic",
-    kind: "INTERVIEW · UP NEXT",
-    title: "AI in Small Teams",
-    body: "How small teams run AI tasks in parallel and ship fast without breaking production.",
-    status: "Seed",
-    cta: "Coming soon",
-    link: ENTRY,
-  },
 ];
 
 const FONTES_CMD: CmdConfig = {
@@ -108,7 +122,9 @@ const FONTES_CMD: CmdConfig = {
   heading: "QUICK LINKS",
   links: [
     { label: "Home", meta: "Start", to: "/" },
-    { label: "Summary: Matt Pocock × NetworkChuck", meta: "Podcast", accent: true, ...ENTRY },
+    { label: "Lauren Tan (@poteto) — All Code Is Slop", meta: "Talk & X", accent: true, ...LAUREN_ENTRY },
+    { label: "Summary: Matt Pocock × NetworkChuck", meta: "Podcast", ...MATT_ENTRY },
+    { label: "Building Effective Agents & Context Engineering", meta: "Anthropic", ...ANTHROPIC_ENTRY },
     { label: "Prompts & Skills", meta: "6 prompts", to: "/skills" },
   ],
 };

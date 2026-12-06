@@ -12,7 +12,7 @@ export const Route = createFileRoute("/jardim")({
 type Stage = "todos" | "perene" | "cultivo" | "semente";
 
 const STAGES: { key: Stage; label: ReactNode }[] = [
-  { key: "todos", label: "All notes (7)" },
+  { key: "todos", label: "All notes (8)" },
   { key: "perene", label: <StageLabel icon="eco" text="Core guide" /> },
   { key: "cultivo", label: <StageLabel icon="spa" text="Growing" /> },
   { key: "semente", label: <StageLabel icon="lightbulb" text="Seed" /> },
@@ -24,17 +24,57 @@ const STAGE_META = {
   semente: { icon: "lightbulb", label: "Seed" },
 } as const;
 
-const ENTRY = { to: "/entries/$slug", params: { slug: "matt-pocock-networkchuck" } } as const;
-const ARTICLE = { to: "/entries/$slug", params: { slug: "agentic-dev-setup-omarchy" } } as const;
+const MATT_ENTRY = { to: "/entries/$slug", params: { slug: "matt-pocock-networkchuck" } } as const;
+const OMARCHY_ENTRY = { to: "/entries/$slug", params: { slug: "agentic-dev-setup-omarchy" } } as const;
+const LAUREN_ENTRY = { to: "/entries/$slug", params: { slug: "lauren-tan-slop-free-agents" } } as const;
+const ANTHROPIC_ENTRY = { to: "/entries/$slug", params: { slug: "anthropic-effective-agents-context" } } as const;
+const CONTEXT_ROT_ENTRY = { to: "/entries/$slug", params: { slug: "context-rot-lost-in-the-middle" } } as const;
+const MITCHELL_ENTRY = { to: "/entries/$slug", params: { slug: "mitchell-hashimoto-ai-adoption" } } as const;
 
-const NOTES: { stage: Exclude<Stage, "todos">; topic: string; title: string; link: { to: NonNullable<LinkProps["to"]>; params?: Record<string, string> } }[] = [
-  { stage: "perene", topic: "Matt Pocock × NetworkChuck", title: "How to really code with AI", link: ENTRY },
-  { stage: "perene", topic: "Context & Planning", title: "Simple outside, powerful inside: why clean modules help AI", link: ENTRY },
-  { stage: "cultivo", topic: "Workflow", title: "Why shorter chats (under ~150k tokens) get better code", link: { to: "/fontes" } },
-  { stage: "cultivo", topic: "Testing & Review", title: "Reviewing by risk: easy-to-undo vs. hard-to-reverse changes", link: ENTRY },
-  { stage: "semente", topic: "Agents & Tools", title: "Running AI tasks in parallel without code conflicts", link: { to: "/skills" } },
-  { stage: "semente", topic: "Open Source", title: "Open source with AI: why good bug reports beat rushed PRs", link: ENTRY },
-  { stage: "cultivo", topic: "Omarchy · Herdr · Multi-Model", title: "Agentic Setup on Omarchy Linux", link: ARTICLE },
+const NOTES: {
+  stage: Exclude<Stage, "todos">;
+  topic: string;
+  title: string;
+  link: { to: NonNullable<LinkProps["to"]>; params?: Record<string, string>; hash?: string };
+}[] = [
+  { stage: "perene", topic: "Matt Pocock × NetworkChuck", title: "How to really code with AI", link: MATT_ENTRY },
+  {
+    stage: "perene",
+    topic: "Lauren Tan (@poteto)",
+    title: "All code is slop unless your environment stops it",
+    link: LAUREN_ENTRY,
+  },
+  {
+    stage: "perene",
+    topic: "Anthropic Engineering",
+    title: "Building effective agents and engineering their context",
+    link: ANTHROPIC_ENTRY,
+  },
+  {
+    stage: "perene",
+    topic: "Stanford · Chroma Research",
+    title: "Lost in the middle and context rot: why shorter context wins",
+    link: CONTEXT_ROT_ENTRY,
+  },
+  { stage: "cultivo", topic: "Omarchy · Herdr · Multi-Model", title: "Agentic Setup on Omarchy Linux", link: OMARCHY_ENTRY },
+  {
+    stage: "cultivo",
+    topic: "Mitchell Hashimoto",
+    title: "My AI adoption journey: six steps from skeptic to harness engineering",
+    link: MITCHELL_ENTRY,
+  },
+  {
+    stage: "semente",
+    topic: "Testing & Review",
+    title: "Push rules down from prose into hard code",
+    link: { ...LAUREN_ENTRY, hash: "inverse-pyramid" },
+  },
+  {
+    stage: "semente",
+    topic: "Agents & Tools",
+    title: "Engineer the harness so mistakes only happen once",
+    link: { ...MITCHELL_ENTRY, hash: "harness-engineering" },
+  },
 ];
 
 const BOOKS = [
@@ -48,8 +88,9 @@ const JARDIM_CMD: CmdConfig = {
   heading: "QUICK LINKS",
   links: [
     { label: "Home", meta: "Start", to: "/" },
-    { label: "How to really code with AI", meta: "Core guide", accent: true, ...ENTRY },
-    { label: "The 6-Step Workflow", meta: "Workflow", to: "/fontes" },
+    { label: "All code is slop unless your environment stops it", meta: "Core guide", accent: true, ...LAUREN_ENTRY },
+    { label: "How to really code with AI", meta: "Core guide", ...MATT_ENTRY },
+    { label: "Curated Sources", meta: "Sources", to: "/fontes" },
   ],
 };
 
@@ -85,6 +126,7 @@ function Jardim() {
                 key={note.title}
                 to={note.link.to}
                 params={note.link.params}
+                hash={note.link.hash}
                 className="group p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-md hover:bg-light-surface-container-low transition-colors duration-state-change"
               >
                 <div className="flex flex-col gap-gutter-xs">
