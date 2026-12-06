@@ -1,10 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { getEntry } from "./entries.ts";
+import { entries, getEntry } from "./entries.ts";
 import { ARTICLE_PT } from "./i18n-articles.ts";
 import { BASE_PT } from "./i18n.ts";
-
-const SLUG = "agentic-dev-setup-omarchy";
 
 /** Every string of the entry that goes through t() in the renderer (code blocks excluded on purpose). */
 function translatableStrings(slug: string): string[] {
@@ -17,8 +15,10 @@ function translatableStrings(slug: string): string[] {
     entry.quote,
     entry.kicker,
     entry.origin,
+    entry.stepsTitle,
   ];
   for (const fact of entry.facts ?? []) out.push(fact.label, fact.value);
+  for (const ref of entry.references ?? []) out.push(ref.label);
   for (const section of entry.sections ?? []) {
     out.push(section.kicker, section.title);
     for (const block of section.blocks) {
@@ -48,43 +48,70 @@ function translatableStrings(slug: string): string[] {
   return out.filter((text): text is string => Boolean(text));
 }
 
-describe("agentic-dev-setup-omarchy translations", () => {
+describe("published entries & translations", () => {
   const has = (text: string) => text in ARTICLE_PT || text in BASE_PT;
 
-  it("has a Portuguese string for every translatable text", () => {
-    const missing = translatableStrings(SLUG).filter((text) => !has(text));
-    assert.deepEqual(missing, []);
+  it("ships only ready entries with no placeholder coming-soon stubs", () => {
+    assert.ok(entries.length >= 4, "expected at least 4 published entries");
+    const placeholders = entries.filter((entry) => entry.status !== "ready").map((entry) => entry.slug);
+    assert.deepEqual(placeholders, []);
   });
+
+  for (const entry of entries) {
+    it(`${entry.slug} has a Portuguese string for every translatable text`, () => {
+      const missing = translatableStrings(entry.slug).filter((text) => !has(text));
+      assert.deepEqual(missing, []);
+    });
+
+    it(`${entry.slug} keeps code blocks out of the dictionary`, () => {
+      for (const section of entry.sections ?? []) {
+        for (const block of section.blocks) {
+          if (block.kind === "code") assert.ok(!(block.code in ARTICLE_PT), "code must not be translated");
+        }
+      }
+    });
+
+    it(`${entry.slug} uses unique section ids`, () => {
+      const ids = (entry.sections ?? []).map((section) => section.id);
+      assert.equal(new Set(ids).size, ids.length);
+    });
+  }
 
   it("translates the UI strings used by the code blocks, palette and discovery cards", () => {
     for (const text of [
       "Copy",
       "Copied",
       "Search sections...",
+      "REFERENCES",
+      "FEATURED GUIDE · PODCAST",
+      "Includes 6 copyable skills and recommended books",
       "FIELD REPORT · 10 MIN",
-      "Agentic Workspace",
       "Omarchy · Herdr · Multi-Model",
       "Read field report",
       "FIELD REPORT · OMARCHY",
       "Agentic Setup on Omarchy Linux",
       "How we organized five repositories with Herdr worktrees, guardrails, just verify, and a four-role AI team — plus what broke in real testing.",
-      "All notes (7)",
-      "All formats (7)",
+      "Core guide · 8 min",
+      "Core guide · 9 min",
+      "Core guide · 7 min",
+      "Growing · 8 min",
+      "All notes (8)",
+      "All formats (8)",
+      "Podcasts & Talks",
+      "KEYNOTE · X · PSTACK",
+      "ARTICLES · ANTHROPIC",
+      "RESEARCH · STANFORD & CHROMA",
+      "ESSAY · MITCHELL HASHIMOTO",
+      "Read guide",
+      "Read research",
+      "Talk & X",
+      "Anthropic",
+      "Lauren Tan (@poteto) — All Code Is Slop",
+      "Building Effective Agents & Context Engineering",
+      "Lost in the Middle & Context Rot",
+      "My AI Adoption Journey",
     ]) {
       assert.ok(has(text), `missing PT for: ${text}`);
     }
-  });
-
-  it("keeps code blocks out of the dictionary", () => {
-    for (const section of getEntry(SLUG)?.sections ?? []) {
-      for (const block of section.blocks) {
-        if (block.kind === "code") assert.ok(!(block.code in ARTICLE_PT), "code must not be translated");
-      }
-    }
-  });
-
-  it("uses unique section ids", () => {
-    const ids = (getEntry(SLUG)?.sections ?? []).map((section) => section.id);
-    assert.equal(new Set(ids).size, ids.length);
   });
 });

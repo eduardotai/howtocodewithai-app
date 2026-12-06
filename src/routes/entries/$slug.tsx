@@ -253,6 +253,26 @@ function EntryPage() {
                 <span className="font-mono text-label-sm text-light-on-surface tabular-nums">{t(fact.value)}</span>
               </div>
             ))}
+            {entry.references && entry.references.length > 0 ? (
+              <div className="pt-gutter-xs border-t border-light-outline-variant flex flex-col gap-gutter-xs">
+                <span className="font-mono text-label-sm text-light-on-surface-variant">{t("REFERENCES")}</span>
+                <ul className="flex flex-col gap-gutter-xs">
+                  {entry.references.map((ref) => (
+                    <li key={ref.url}>
+                      <a
+                        href={ref.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-gutter-xs font-mono text-label-sm text-light-primary hover:text-light-secondary transition-colors duration-state-change"
+                      >
+                        <span>{t(ref.label)}</span>
+                        <Icon name="north_east" className="text-label-lg shrink-0" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </div>
 
           <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md">
@@ -298,7 +318,7 @@ function EntryPage() {
 
           {entry.steps ? (
             <section id="loop" className="scroll-mt-24 flex flex-col gap-gutter-lg pb-gutter-xl border-b border-light-outline-variant">
-              <SectionHeading kicker="Workflow" title="The 6-Step Workflow" />
+              <SectionHeading kicker="Workflow" title={entry.stepsTitle ?? "The 6-Step Workflow"} />
               <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md items-stretch">
                 {entry.steps.map((step, index) => (
                   <div
