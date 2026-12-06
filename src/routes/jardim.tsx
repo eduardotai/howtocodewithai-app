@@ -5,7 +5,7 @@ import { Icon, Shell, type CmdConfig } from "@/components/shell";
 import { useLang } from "@/lib/i18n";
 
 export const Route = createFileRoute("/jardim")({
-  head: () => ({ meta: [{ title: "Digital Garden — howtocodewithai.app" }] }),
+  head: () => ({ meta: [{ title: "Field Notes — howtocodewithai.app" }] }),
   component: Jardim,
 });
 
@@ -13,13 +13,13 @@ type Stage = "todos" | "perene" | "cultivo" | "semente";
 
 const STAGES: { key: Stage; label: ReactNode }[] = [
   { key: "todos", label: "All notes (6)" },
-  { key: "perene", label: <StageLabel icon="eco" text="Evergreen" /> },
+  { key: "perene", label: <StageLabel icon="eco" text="Core guide" /> },
   { key: "cultivo", label: <StageLabel icon="spa" text="Growing" /> },
   { key: "semente", label: <StageLabel icon="lightbulb" text="Seed" /> },
 ];
 
 const STAGE_META = {
-  perene: { icon: "eco", label: "Evergreen" },
+  perene: { icon: "eco", label: "Core guide" },
   cultivo: { icon: "spa", label: "Growing" },
   semente: { icon: "lightbulb", label: "Seed" },
 } as const;
@@ -28,11 +28,11 @@ const ENTRY = { to: "/entries/$slug", params: { slug: "matt-pocock-networkchuck"
 
 const NOTES: { stage: Exclude<Stage, "todos">; topic: string; title: string; link: { to: NonNullable<LinkProps["to"]>; params?: Record<string, string> } }[] = [
   { stage: "perene", topic: "Matt Pocock × NetworkChuck", title: "How to really code with AI", link: ENTRY },
-  { stage: "perene", topic: "Architecture & Context", title: "Deep modules with a narrow interface", link: ENTRY },
-  { stage: "cultivo", topic: "The Method", title: "Why 150k tokens define the smart zone", link: { to: "/fontes" } },
-  { stage: "cultivo", topic: "Review & Testing", title: "Review by merge danger: one-way vs two-way doors", link: ENTRY },
-  { stage: "semente", topic: "Agents & Worktrees", title: "Parallel sub-agents without merge conflicts", link: { to: "/skills" } },
-  { stage: "semente", topic: "Open Source", title: "Issues with reproducible evidence beat batch-generated PRs", link: ENTRY },
+  { stage: "perene", topic: "Context & Planning", title: "Simple outside, powerful inside: why clean modules help AI", link: ENTRY },
+  { stage: "cultivo", topic: "Workflow", title: "Why shorter chats (under ~150k tokens) get better code", link: { to: "/fontes" } },
+  { stage: "cultivo", topic: "Testing & Review", title: "Reviewing by risk: easy-to-undo vs. hard-to-reverse changes", link: ENTRY },
+  { stage: "semente", topic: "Agents & Tools", title: "Running AI tasks in parallel without code conflicts", link: { to: "/skills" } },
+  { stage: "semente", topic: "Open Source", title: "Open source with AI: why good bug reports beat rushed PRs", link: ENTRY },
 ];
 
 const BOOKS = [
@@ -42,12 +42,12 @@ const BOOKS = [
 ];
 
 const JARDIM_CMD: CmdConfig = {
-  placeholder: "Search garden notes...",
-  heading: "QUICK NAVIGATION",
+  placeholder: "Search notes...",
+  heading: "QUICK LINKS",
   links: [
-    { label: "Home Hub", meta: "Home", to: "/" },
-    { label: "How to really code with AI", meta: "Evergreen", accent: true, ...ENTRY },
-    { label: "The Method (6 steps)", meta: "Workflow", to: "/fontes" },
+    { label: "Home", meta: "Start", to: "/" },
+    { label: "How to really code with AI", meta: "Core guide", accent: true, ...ENTRY },
+    { label: "The 6-Step Workflow", meta: "Workflow", to: "/fontes" },
   ],
 };
 
@@ -68,11 +68,11 @@ function Jardim() {
   return (
     <Shell active="jardim" cmd={JARDIM_CMD}>
       <CatalogHero
-        kicker="Living Notes Archive"
-        title="Digital Garden"
-        lead="Essays and technical notes organized by maturity — from freshly planted ideas to practices proven in production."
+        kicker="Digital Garden"
+        title="Field Notes"
+        lead="Ideas and practical notes organized by how tested they are — from early seeds to core guides proven in real projects."
       >
-        <FilterChips label="Filter by garden stage" value={stage} onChange={setStage} options={STAGES} />
+        <FilterChips label="Filter by maturity stage" value={stage} onChange={setStage} options={STAGES} />
       </CatalogHero>
 
       <section className="bg-light-surface-container-low border-b border-light-outline-variant">
@@ -107,8 +107,8 @@ function Jardim() {
       <section className="border-b border-light-outline-variant">
         <div className="max-w-[1200px] mx-auto px-gutter-md md:px-gutter-lg py-gutter-xl flex flex-col gap-gutter-lg">
           <div className="flex flex-col gap-gutter-xs">
-            <span className="font-mono text-label-sm text-light-secondary uppercase tracking-wider">{t("Essential Shelf")}</span>
-            <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface">{t("Books that support the strategic layer")}</h2>
+            <span className="font-mono text-label-sm text-light-secondary uppercase tracking-wider">{t("Reading List")}</span>
+            <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface">{t("Books that sharpen your engineering judgment")}</h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
