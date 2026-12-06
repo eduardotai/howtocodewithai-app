@@ -149,10 +149,10 @@ export function ReadingModeSwitch() {
 export type NavKey = "sinteses" | "fontes" | "skills" | "jardim";
 
 const NAV: { key: NavKey; label: string; to: LinkProps["to"] }[] = [
-  { key: "sinteses", label: "Digests", to: "/" },
+  { key: "sinteses", label: "Summaries", to: "/" },
   { key: "fontes", label: "Sources", to: "/fontes" },
-  { key: "skills", label: "Skills", to: "/skills" },
-  { key: "jardim", label: "Digital Garden", to: "/jardim" },
+  { key: "skills", label: "Prompts", to: "/skills" },
+  { key: "jardim", label: "Notes", to: "/jardim" },
 ];
 
 export type CmdLink = {
@@ -274,7 +274,7 @@ function SiteHeader({ active, onSearch }: { active?: NavKey; onSearch: () => voi
             className="hidden sm:inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-xs bg-light-surface-container-lowest text-light-on-surface-variant rounded border border-light-outline-variant hover:border-light-primary hover:text-light-on-surface transition-colors duration-state-change ease-state-change"
           >
             <Icon name="search" className="text-title-md" />
-            <span className="font-label text-label-lg">{t("Search the hub")}</span>
+            <span className="font-label text-label-lg">{t("Search")}</span>
             <kbd className="font-mono text-label-sm px-gutter-xs py-0.5 rounded-sm bg-light-surface-container text-light-on-surface-variant border border-light-outline-variant">
               ⌘K
             </kbd>
@@ -285,7 +285,7 @@ function SiteHeader({ active, onSearch }: { active?: NavKey; onSearch: () => voi
             hash="guias"
             className="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm bg-light-primary text-light-on-primary rounded border border-light-primary hover:bg-light-primary-container transition-colors duration-state-change ease-state-change shrink-0"
           >
-            <span className="font-label text-label-lg">{t("Read digests")}</span>
+            <span className="font-label text-label-lg">{t("Read summaries")}</span>
           </Link>
         </div>
       </div>
@@ -335,12 +335,12 @@ function SiteFooter({ bordered, tagline }: { bordered?: boolean; tagline: string
 }
 
 const DEFAULT_CMD: CmdConfig = {
-  placeholder: "Search the hub...",
-  heading: "QUICK NAVIGATION",
+  placeholder: "Search summaries, prompts, or notes...",
+  heading: "QUICK LINKS",
   links: [
-    { label: "Home Hub", meta: "Home", to: "/" },
-    { label: "How to really code with AI", meta: "Evergreen", accent: true, to: "/entries/$slug", params: { slug: "matt-pocock-networkchuck" } },
-    { label: "Skills Catalog", meta: "6 skills", to: "/skills" },
+    { label: "Home", meta: "Start", to: "/" },
+    { label: "How to really code with AI", meta: "Core guide", accent: true, to: "/entries/$slug", params: { slug: "matt-pocock-networkchuck" } },
+    { label: "Prompts & Skills", meta: "6 prompts", to: "/skills" },
   ],
 };
 
@@ -349,7 +349,7 @@ export function Shell({
   active,
   cmd = DEFAULT_CMD,
   footerBordered,
-  tagline = "Weekly notes on AI-assisted engineering, without the noise.",
+  tagline = "Practical notes on coding with AI, twice a week — without the hype.",
 }: {
   children: ReactNode;
   active?: NavKey;

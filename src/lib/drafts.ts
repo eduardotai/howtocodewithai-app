@@ -74,7 +74,7 @@ export const adminLogout = createServerFn({ method: "POST" }).handler(async () =
 
 export const createDraft = createServerFn({ method: "POST" }).handler(async () => {
   await admin();
-  const [row] = await query<{ id: string }>("insert into drafts (title) values ('Nova síntese') returning id");
+  const [row] = await query<{ id: string }>("insert into drafts (title) values ('Novo resumo') returning id");
   return row.id;
 });
 

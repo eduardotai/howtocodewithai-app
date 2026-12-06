@@ -177,9 +177,9 @@ function Panel({ drafts }: { drafts: Draft[] }) {
   const save = (status?: DraftStatus) => {
     if (!selected || !fields) return;
     const messages: Record<string, string> = {
-      aprovado: "Digest approved and published to the Hub.",
+      aprovado: "Summary approved and published to the site.",
       recusado: "Draft moved to Rejected.",
-      pendente: "Digest unpublished and moved back to Pending.",
+      pendente: "Summary unpublished and moved back to Pending.",
       salvar: "Changes saved.",
     };
     return run(() => updateDraft({ data: { id: selected.id, fields, status } }), messages[status ?? "salvar"]);
@@ -209,9 +209,9 @@ function Panel({ drafts }: { drafts: Draft[] }) {
             {pendingCount} {t("drafts waiting")}
           </span>
         </span>
-        <Link to="/" aria-label={t("View public hub")} className={ghostButton}>
+        <Link to="/" aria-label={t("View public site")} className={ghostButton}>
           <Icon name="public" className="text-title-md" />
-          <span className="font-label text-label-lg hidden sm:inline">{t("View hub")}</span>
+          <span className="font-label text-label-lg hidden sm:inline">{t("View site")}</span>
         </Link>
         <button type="button" onClick={logout} disabled={busy} aria-label={t("Sign out")} className={ghostButton}>
           <Icon name="logout" className="text-title-md" />
@@ -225,7 +225,7 @@ function Panel({ drafts }: { drafts: Draft[] }) {
             <div className="flex flex-col gap-gutter-xs">
               <h1 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface">{t("Editorial Approval Queue")}</h1>
               <p className="font-body text-body-md text-light-on-surface-variant">
-                {t("Review, edit or reject digests before publishing them to the Hub. Only what you approve goes live.")}
+                {t("Review, edit, or reject summaries before publishing them to the site. Only what you approve goes live.")}
               </p>
             </div>
 
@@ -255,7 +255,7 @@ function Panel({ drafts }: { drafts: Draft[] }) {
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
             <section
-              aria-label={t("Queued digests")}
+              aria-label={t("Queued summaries")}
               className="lg:col-span-4 bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden"
             >
               <div className="px-gutter-md py-gutter-sm bg-light-surface-container-low border-b border-light-outline-variant flex items-center justify-between gap-gutter-sm">
@@ -297,7 +297,7 @@ function Panel({ drafts }: { drafts: Draft[] }) {
             </section>
 
             <section
-              aria-label={t("Digest editor and preview")}
+              aria-label={t("Summary editor and preview")}
               className="lg:col-span-8 bg-light-surface-container-lowest border border-light-outline-variant rounded-md flex flex-col"
             >
               <div className="p-gutter-lg border-b border-light-outline-variant flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
@@ -367,7 +367,7 @@ function Panel({ drafts }: { drafts: Draft[] }) {
                     </div>
                     <div className="flex flex-col gap-gutter-xs">
                       <label htmlFor="field-stage" className={labelClass}>
-                        {t("GARDEN STAGE")}
+                        {t("MATURITY STAGE")}
                       </label>
                       <select id="field-stage" {...field("stage")} className={`${inputBase} bg-light-surface-container-low font-body text-body-md`}>
                         {(["Semente", "Em Cultivo", "Perene"] as const).map((stage) => (
@@ -402,14 +402,14 @@ function Panel({ drafts }: { drafts: Draft[] }) {
 
                   <div className="flex flex-col gap-gutter-xs">
                     <label htmlFor="field-title" className={labelClass}>
-                      {t("DIGEST TITLE")}
+                      {t("SUMMARY TITLE")}
                     </label>
                     <input id="field-title" type="text" {...field("title")} className={`${inputBase} bg-light-surface-container-lowest font-headline text-headline-md`} />
                   </div>
 
                   <div className="flex flex-col gap-gutter-xs">
                     <label htmlFor="field-lead" className={labelClass}>
-                      {t("CORE THESIS (COVER SUMMARY)")}
+                      {t("SHORT SUMMARY (CARD PREVIEW)")}
                     </label>
                     <textarea id="field-lead" rows={2} {...field("lead")} className={`${inputBase} bg-light-surface-container-lowest font-body text-body-md`} />
                   </div>

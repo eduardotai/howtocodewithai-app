@@ -10,27 +10,27 @@ export const Route = createFileRoute("/")({ loader: () => listPublished(), compo
 const STAGE_ICON = { Perene: "eco", "Em Cultivo": "spa", Semente: "lightbulb" } as const;
 
 const HUB_CMD: CmdConfig = {
-  placeholder: "Search guides, prompts or garden stages...",
+  placeholder: "Search guides, prompts, or notes...",
   heading: "QUICK ACCESS",
   links: [
-    { label: "Minimum Viable Context (AGENTS.md)", meta: "Evergreen", accent: true, hash: "jardim" },
-    { label: "Lab: Atomic diffs and contracts", meta: "Method", hash: "metodo" },
-    { label: "Pre-merge Audit Prompt", meta: "Prompt", hash: "prompts" },
+    { label: "Less noise, better code (AGENTS.md)", meta: "Core guide", accent: true, hash: "jardim" },
+    { label: "Before & After: clearer prompts", meta: "Examples", hash: "metodo" },
+    { label: "Critical review prompt", meta: "Prompt", hash: "prompts" },
   ],
 };
 
 const AUDIENCES = [
-  { key: "todos", label: "All" },
+  { key: "todos", label: "All levels" },
   { key: "iniciante", label: "Beginners" },
-  { key: "avancado", label: "Advanced Devs" },
+  { key: "avancado", label: "Intermediate & Advanced" },
   { key: "times", label: "Teams" },
 ];
 
 const TOPICS = [
   { key: "todos", label: "All topics" },
-  { key: "contexto", label: "Architecture & Context" },
-  { key: "revisao", label: "Review & Testing" },
-  { key: "agentes", label: "Agents & MCP" },
+  { key: "contexto", label: "Context & Planning" },
+  { key: "revisao", label: "Testing & Review" },
+  { key: "agentes", label: "Agents & Tools" },
 ];
 
 const FEATURED = { topic: "contexto", audience: ["avancado", "times"] };
@@ -38,61 +38,61 @@ const FEATURED = { topic: "contexto", audience: ["avancado", "times"] };
 const GUIDES = [
   {
     topic: "contexto",
-    audience: ["iniciante"],
+    audience: ["iniciante", "avancado"],
     icon: "eco",
-    stage: "Evergreen · 6 min",
-    title: "Your first workflow without blindly copying code",
-    body: "How to ask for line-by-line explanations, validate dependencies and stay in control of the repo from day one.",
+    stage: "Core guide · 6 min",
+    title: "Your first AI workflow without blindly copying code",
+    body: "Learn how to ask the AI to explain what it wrote, check packages before installing them, and stay in control of your project from day one.",
     who: "Beginners",
-    theme: "Fundamentals",
+    theme: "Getting Started",
   },
   {
     topic: "revisao",
     audience: ["avancado", "times"],
     icon: "spa",
     stage: "Growing · 8 min",
-    title: "Invariant-driven tests before implementation",
-    body: "Write the critical assertions first and let the model fill in the logic within verifiable bounds.",
-    who: "Advanced & Teams",
-    theme: "Review & Testing",
+    title: "Write the key checks before asking AI for code",
+    body: "Spell out the rules that must never break first, then let the AI write the code inside clear, testable guardrails.",
+    who: "Intermediate & Advanced",
+    theme: "Testing & Review",
   },
   {
     topic: "agentes",
     audience: ["avancado", "times"],
     icon: "lightbulb",
     stage: "Seed · 5 min",
-    title: "Connecting MCP servers without leaking secrets",
-    body: "Isolation patterns, least-privilege permissions and call auditing for teams running local agents.",
+    title: "Connecting AI tools (MCP) without leaking passwords or keys",
+    body: "Practical ways to limit permissions, isolate environments, and track what local AI agents can access.",
     who: "Teams",
-    theme: "Agents & MCP",
+    theme: "Agents & Tools",
   },
 ];
 
 const METHOD = [
   {
     key: "contexto",
-    label: "Context before code",
-    fragile: '"Build a complete authentication system in Next.js with login, sign-up, forgot password and a nice dashboard."',
+    label: "Give context first",
+    fragile: '"Build a complete login system in Next.js with sign-in, sign-up, forgot password, and a nice dashboard."',
     fragileReason:
-      "Mixes architecture, UI and security in a single turn; produces disconnected files and assumptions that clash with your current database.",
-    good: '"Context: Next.js 15 App Router + Drizzle (@/db/schema.ts).\nGoal: Implement only the email/password login server action.\nConstraints:\n1. Do not change the existing schema.\n2. Return { ok: boolean, errorCode?: string }.\n3. Include 2 unit tests for an invalid password and a non-existent user."',
-    goodReason: "Scopes the files, return contract and acceptance criteria — enabling quick review and safe integration.",
+      "Asks for too much at once — design, security, and backend logic all mixed together. The AI ends up guessing and clashing with your existing project.",
+    good: '"Context: Next.js 15 App Router with Drizzle (@/db/schema.ts).\nGoal: Build only the email/password login function.\nRules:\n1. Don\'t change the existing database schema.\n2. Return { ok: boolean, errorCode?: string }.\n3. Add 2 tests: wrong password and user not found."',
+    goodReason: "Sets clear boundaries, exact output format, and built-in checks — easy to review and safe to merge.",
   },
   {
     key: "diffs",
-    label: "Atomic diffs",
-    fragile: '"Refactor the whole checkout component to make it cleaner and faster."',
-    fragileReason: "Rewrites lines that already worked in production, silently drops edge cases and makes code review harder.",
-    good: '"File: src/components/CheckoutSummary.tsx.\nTask: Extract only the shipping calculation into src/lib/shipping.ts.\nRule: Keep the props signature intact and show only the minimal diff needed."',
-    goodReason: "Atomic changes preserve git history and let you validate each step in isolation.",
+    label: "Small, focused changes",
+    fragile: '"Refactor the whole checkout screen to make it cleaner and faster."',
+    fragileReason: "Touches code that already works in production, quietly breaks edge cases, and creates a giant change that's hard to review.",
+    good: '"File: src/components/CheckoutSummary.tsx.\nTask: Move only the shipping calculation into src/lib/shipping.ts.\nRule: Keep the component inputs unchanged and touch only the lines needed."',
+    goodReason: "Small, isolated changes keep your history clean and let you verify one step at a time.",
   },
   {
     key: "revisao",
-    label: "Adversarial review",
-    fragile: '"Is this code good? Can you improve anything?"',
-    fragileReason: "Produces generic praise and cosmetic style suggestions without probing for real failures.",
-    good: '"Act as a skeptical senior reviewer analyzing the diff below.\nList only:\n1. Race conditions or state bugs.\n2. Unvalidated inputs.\n3. Potential mobile regressions."',
-    goodReason: "Points the model's attention at concrete production risks instead of formatting.",
+    label: "Critical review",
+    fragile: '"Is this code good? Anything I should improve?"',
+    fragileReason: "Usually gets polite praise and minor style tweaks instead of catching real bugs.",
+    good: '"Review the changes below like a careful senior developer.\nFocus only on real risks:\n1. Timing or state bugs.\n2. Missing input validation.\n3. Anything that might break on mobile."',
+    goodReason: "Directs the AI to hunt for real production bugs instead of nitpicking formatting.",
   },
 ];
 
@@ -120,7 +120,7 @@ function Home() {
         <div className="max-w-[1200px] mx-auto px-gutter-md md:px-gutter-lg py-gutter-xl md:py-section grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
           <div className="lg:col-span-7 flex flex-col gap-gutter-lg">
             <div className="flex flex-wrap items-center gap-gutter-sm">
-              <span className="font-mono text-label-sm text-light-secondary uppercase tracking-wider">{t("AI Engineering Curation")}</span>
+              <span className="font-mono text-label-sm text-light-secondary uppercase tracking-wider">{t("Coding with AI")}</span>
               <span className="text-light-outline-variant" aria-hidden="true">
                 ·
               </span>
@@ -128,11 +128,11 @@ function Home() {
             </div>
 
             <h1 className="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface text-balance">
-              {t("The best on coding with AI, distilled into practical digests.")}
+              {t("The best on coding with AI, turned into clear, practical guides.")}
             </h1>
 
             <p className="font-body text-body-lg text-light-on-surface-variant max-w-prose text-pretty">
-              {t("Podcasts, interviews, articles, papers, books, skills and prompts from people building software with AI — summarized twice a week for beginners, advanced devs and teams.")}
+              {t("We summarize the best podcasts, articles, books, and real-world workflows on building software with AI — clear enough if you're just starting out, and practical enough for experienced developers and teams.")}
             </p>
 
             <div className="flex flex-wrap items-center gap-gutter-md">
@@ -142,29 +142,29 @@ function Home() {
                 className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm bg-light-primary text-light-on-primary rounded border border-light-primary hover:bg-light-primary-container transition-colors duration-state-change ease-state-change"
               >
                 <Icon name="arrow_forward" className="text-title-md" />
-                <span className="font-label text-label-lg">{t("Latest digest")}</span>
+                <span className="font-label text-label-lg">{t("Read latest summary")}</span>
               </Link>
 
               <Link
                 to="/fontes"
                 className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm bg-light-surface-container-lowest text-light-on-surface rounded border border-light-outline-variant hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change"
               >
-                <span className="font-label text-label-lg">{t("Explore sources")}</span>
+                <span className="font-label text-label-lg">{t("Browse sources")}</span>
               </Link>
             </div>
 
             <div className="pt-gutter-md border-t border-light-outline-variant flex flex-wrap items-center gap-gutter-lg">
               <div className="flex items-center gap-gutter-xs">
                 <Icon name="podcasts" className="text-title-md text-light-secondary" />
-                <span className="font-mono text-label-sm text-light-on-surface tabular-nums">{t("Podcasts · Papers · Books")}</span>
+                <span className="font-mono text-label-sm text-light-on-surface tabular-nums">{t("Podcasts · Articles · Books")}</span>
               </div>
               <div className="flex items-center gap-gutter-xs">
                 <Icon name="terminal" className="text-title-md text-light-primary" />
-                <span className="font-mono text-label-sm text-light-on-surface tabular-nums">{t("42 skills and prompts")}</span>
+                <span className="font-mono text-label-sm text-light-on-surface tabular-nums">{t("Ready-to-use prompts & skills")}</span>
               </div>
               <div className="flex items-center gap-gutter-xs">
                 <Icon name="groups" className="text-title-md text-light-on-surface-variant" />
-                <span className="font-mono text-label-sm text-light-on-surface-variant">{t("Beginner · Advanced · Teams")}</span>
+                <span className="font-mono text-label-sm text-light-on-surface-variant">{t("Beginners · Intermediate · Advanced")}</span>
               </div>
             </div>
           </div>
@@ -173,12 +173,12 @@ function Home() {
             <figure className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-sm flex flex-col gap-gutter-sm">
               <img
                 src="/images/hub-jardim.webp"
-                alt={t("Botanical editorial illustration connecting organic leaves to architectural blocks of code")}
+                alt={t("Editorial botanical illustration blending leaves with clean blocks of code")}
                 className="w-full aspect-[4/3] object-cover rounded"
               />
               <figcaption className="px-gutter-xs pb-gutter-xs flex flex-wrap items-center justify-between gap-gutter-xs">
-                <span className="font-mono text-label-sm text-light-on-surface-variant">{t("Fig. 01 — A garden of living digests")}</span>
-                <span className="font-mono text-label-sm text-light-secondary">{t("Seed → Evergreen")}</span>
+                <span className="font-mono text-label-sm text-light-on-surface-variant">{t("Fig. 01 — Notes that grow over time")}</span>
+                <span className="font-mono text-label-sm text-light-secondary">{t("Seed → Core guide")}</span>
               </figcaption>
             </figure>
           </div>
@@ -190,9 +190,9 @@ function Home() {
         <div className="max-w-[1200px] mx-auto px-gutter-md md:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-md">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
             <div className="flex flex-col gap-gutter-xs">
-              <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface">{t("Digests & Curation")}</h2>
+              <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface">{t("Summaries & Guides")}</h2>
               <p className="font-body text-body-md text-light-on-surface-variant">
-                {t("Filter by topic or audience to find the best summaries of podcasts, articles and books.")}
+                {t("Pick your experience level or a topic to find the right starting point.")}
               </p>
             </div>
 
@@ -239,7 +239,7 @@ function Home() {
       </section>
 
       {published.length > 0 ? (
-        <section id="published" aria-label={t("Recently published digests")} className="border-b border-light-outline-variant scroll-mt-16">
+        <section id="published" aria-label={t("Recently published summaries")} className="border-b border-light-outline-variant scroll-mt-16">
           <div className="max-w-[1200px] mx-auto px-gutter-md md:px-gutter-lg pt-gutter-xl flex flex-col gap-gutter-md">
             <span className="font-mono text-label-sm text-light-secondary uppercase tracking-wider">{t("Recently published")}</span>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch pb-gutter-xl">
@@ -279,7 +279,7 @@ function Home() {
               <div className="lg:col-span-4">
                 <img
                   src="/images/ensaio-contexto.webp"
-                  alt={t("Illustration of a structured architectural flow")}
+                  alt={t("Illustration of a clear step-by-step workflow")}
                   className="w-full aspect-square object-cover rounded border border-light-outline-variant"
                 />
               </div>
@@ -287,28 +287,28 @@ function Home() {
                 <div className="flex flex-wrap items-center gap-gutter-sm">
                   <span className="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-label-sm">
                     <Icon name="eco" className="text-label-lg" />
-                    {t("Evergreen")}
+                    {t("Core guide")}
                   </span>
-                  <span className="font-mono text-label-sm text-light-on-surface-variant tabular-nums">{t("FEATURED ESSAY · 12 MIN")}</span>
-                  <span className="font-mono text-label-sm text-light-on-surface-variant">{t("Advanced Devs & Teams")}</span>
+                  <span className="font-mono text-label-sm text-light-on-surface-variant tabular-nums">{t("FEATURED GUIDE · 12 MIN")}</span>
+                  <span className="font-mono text-label-sm text-light-on-surface-variant">{t("Intermediate, Advanced & Teams")}</span>
                 </div>
 
                 <h3 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface text-balance">
-                  {t("Minimum Viable Context: the end of giant, fragile prompts")}
+                  {t("Less noise, better code: why huge prompts backfire")}
                 </h3>
 
                 <p className="font-body text-body-lg text-light-on-surface-variant text-pretty">
-                  {t("Why passing fewer files — but with type contracts, business invariants and a single canonical example — reduces hallucinations and speeds up PR reviews across entire teams.")}
+                  {t("Giving the AI fewer files — focused on the rules that matter, how your data is structured, and one clear example — cuts down on made-up code and makes changes much easier to review.")}
                 </p>
 
                 <div className="pt-gutter-sm flex flex-wrap items-center justify-between gap-gutter-md border-t border-light-outline-variant">
-                  <span className="font-mono text-label-sm text-light-on-surface-variant">{t("Includes an AGENTS.md template and PR checklist")}</span>
+                  <span className="font-mono text-label-sm text-light-on-surface-variant">{t("Includes an AGENTS.md template and review checklist")}</span>
                   <Link
                     to="/entries/$slug"
                     params={{ slug: "matt-pocock-networkchuck" }}
                     className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-primary hover:text-light-secondary transition-colors duration-state-change"
                   >
-                    <span>{t("Read the full essay")}</span>
+                    <span>{t("Read the full guide")}</span>
                     <Icon name="north_east" className="nudge text-title-md" />
                   </Link>
                 </div>
@@ -346,7 +346,7 @@ function Home() {
 
           {!showFeatured && guides.length === 0 ? (
             <p className="font-body text-body-md text-light-on-surface-variant py-gutter-lg text-center border border-dashed border-light-outline-variant rounded-md">
-              {t("No guide matches this combination of filters. Select \"All\" to see the full catalog.")}
+              {t("No guide matches these filters yet. Select \"All levels\" and \"All topics\" to see everything.")}
             </p>
           ) : null}
         </div>
@@ -357,19 +357,19 @@ function Home() {
         <div className="max-w-[1200px] mx-auto px-gutter-md md:px-gutter-lg py-gutter-xl md:py-section flex flex-col gap-gutter-lg">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
             <div className="flex flex-col gap-gutter-xs max-w-prose">
-              <span className="font-mono text-label-sm text-light-secondary uppercase tracking-wider">{t("Method Lab")}</span>
+              <span className="font-mono text-label-sm text-light-secondary uppercase tracking-wider">{t("Before & After")}</span>
               <h2 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface text-balance">
-                {t("From vague intent to an executable contract")}
+                {t("Turn vague requests into clear instructions")}
               </h2>
               <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
-                {t("See how small tweaks to the structure of a request turn generic output into review-ready code.")}
+                {t("See how a few small changes in how you ask the AI lead to cleaner, safer code you can actually trust.")}
               </p>
             </div>
 
             <div
               className="flex flex-wrap items-center gap-gutter-xs bg-light-surface-container p-gutter-xs rounded-md border border-light-outline-variant"
               role="tablist"
-              aria-label={t("Method principles")}
+              aria-label={t("Prompt examples")}
             >
               {METHOD.map((item) => (
                 <button
@@ -398,9 +398,9 @@ function Home() {
               <div className="flex flex-wrap items-center justify-between gap-gutter-xs">
                 <span className="inline-flex items-center gap-gutter-xs font-mono text-label-sm text-light-error">
                   <Icon name="close" className="text-label-lg" />
-                  {t("FRAGILE APPROACH")}
+                  {t("COMMON MISTAKE")}
                 </span>
-                <span className="font-mono text-label-sm text-light-on-surface-variant">{t("High rework")}</span>
+                <span className="font-mono text-label-sm text-light-on-surface-variant">{t("Usually needs rewriting")}</span>
               </div>
               <pre className="font-mono text-mono-md text-light-on-surface-variant whitespace-pre-wrap leading-relaxed">{t(method.fragile)}</pre>
               <p className="font-body text-body-md text-light-on-surface-variant pt-gutter-sm border-t border-light-outline-variant text-balance">
@@ -413,7 +413,7 @@ function Home() {
                 <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
                   <span className="inline-flex items-center gap-gutter-xs font-mono text-label-sm text-light-primary">
                     <Icon name="check_circle" className="text-label-lg" />
-                    {t("RECOMMENDED PRACTICE")}
+                    {t("BETTER WAY")}
                   </span>
                   <button
                     type="button"
