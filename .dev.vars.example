@@ -1,4 +1,6 @@
 # Copy to `.dev.vars` for local `npx wrangler dev`. Never commit real values.
 # Production: `npx wrangler secret put RESEND_API_KEY` and `npx wrangler secret put RESEND_AUDIENCE_ID`
+# RESEND_AUDIENCE_ID is the Segment id (GET /segments). Language is stored only if
+# a string contact property named `language` exists in Resend (Contacts → Properties).
 RESEND_API_KEY=
 RESEND_AUDIENCE_ID=

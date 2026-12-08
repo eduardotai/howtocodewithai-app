@@ -27,6 +27,6 @@
   }
   // Secrets (Cloudflare dashboard → Workers & Pages → howtocodewithai → Settings →
   // Variables and Secrets, or `npx wrangler secret put <NAME>` — never commit values):
-  //   ADMIN_PASSWORD, INGEST_TOKEN, RESEND_API_KEY, RESEND_AUDIENCE_ID
+  //   ADMIN_PASSWORD, INGEST_TOKEN, RESEND_API_KEY, RESEND_AUDIENCE_ID (Segment id)
   // Local: copy `.dev.vars.example` to `.dev.vars`.
 }

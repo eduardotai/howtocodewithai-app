@@ -1,4 +1,8 @@
-/** Visitor language stored on the Resend contact (`properties.language`). */
+/**
+ * Visitor language stored on the Resend contact (`properties.language`).
+ * That string property must already exist in Resend (Contacts → Properties);
+ * unknown keys are dropped (create still succeeds with `properties: {}`).
+ */
 export type NewsletterLanguage = "en" | "pt-BR";
 
 export type NewsletterSecrets = {

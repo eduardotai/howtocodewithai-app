@@ -13,7 +13,10 @@ declare module "cloudflare:workers" {
     DB: { prepare(query: string): D1PreparedStatement };
     /** Resend API key. Worker secret — `npx wrangler secret put RESEND_API_KEY`. Never send to the client. */
     RESEND_API_KEY?: string;
-    /** Resend Audience (Segment) id. Worker secret — `npx wrangler secret put RESEND_AUDIENCE_ID`. */
+    /**
+     * Resend Segment id (Audiences were renamed; env name kept).
+     * Worker secret — `npx wrangler secret put RESEND_AUDIENCE_ID`.
+     */
     RESEND_AUDIENCE_ID?: string;
   };
 }

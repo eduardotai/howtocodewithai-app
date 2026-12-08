@@ -1,9 +1,18 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { isPlausibleEmail, parseSubscribeBody, toContactLanguage } from "./newsletter.ts";
-import { createResendContact, handleSubscribeRequest, type FetchLike } from "./newsletter.server.ts";
+import {
+  contactCreatePayload,
+  contactSegmentUrl,
+  createResendContact,
+  handleSubscribeRequest,
+  type FetchLike,
+} from "./newsletter.server.ts";
 
-const SECRETS = { RESEND_API_KEY: "re_test_key", RESEND_AUDIENCE_ID: "aud_123" };
+const SECRETS = { RESEND_API_KEY: "re_test_key", RESEND_AUDIENCE_ID: "91b74956-d713-4b63-bb31-401eacb2e008" };
+const SEGMENT_ID = SECRETS.RESEND_AUDIENCE_ID;
+const EMAIL = "ada@example.com";
+const SEGMENT_URL = contactSegmentUrl(EMAIL, SEGMENT_ID);
 
 function request(body: unknown) {
   return new Request("https://howtocodewithai.app/api/subscribe", {
@@ -13,8 +22,21 @@ function request(body: unknown) {
   });
 }
 
-function mockFetch(handler: (url: string, init?: RequestInit) => Response | Promise<Response>): FetchLike {
-  return async (url, init) => handler(url, init);
+type Call = { url: string; method: string; body: unknown };
+
+function mockFetch(handler: (call: Call) => Response | Promise<Response>): FetchLike {
+  return async (url, init) => {
+    const method = (init?.method ?? "GET").toUpperCase();
+    const body = init?.body ? JSON.parse(String(init.body)) : null;
+    return handler({ url, method, body });
+  };
+}
+
+function record(calls: Call[], handler?: (call: Call) => Response): FetchLike {
+  return mockFetch((call) => {
+    calls.push(call);
+    return handler?.(call) ?? new Response("{}", { status: call.url.includes("/segments/") ? 200 : 201 });
+  });
 }
 
 describe("isPlausibleEmail", () => {
@@ -82,67 +104,113 @@ describe("toContactLanguage", () => {
   });
 });
 
-describe("createResendContact", () => {
-  it("POSTs email, audience, language property, and unsubscribed:false", async () => {
-    let captured: { url: string; body: unknown } | undefined;
-    const result = await createResendContact(
-      { email: "ada@example.com", language: "pt-BR", apiKey: "re_test", audienceId: "aud_123" },
-      mockFetch((url, init) => {
-        captured = { url, body: JSON.parse(String(init?.body)) };
-        return new Response(JSON.stringify({ id: "c1", object: "contact" }), { status: 201 });
-      }),
-    );
-    assert.equal(result.ok, true);
-    assert.equal(captured?.url, "https://api.resend.com/contacts");
-    assert.deepEqual(captured?.body, {
-      email: "ada@example.com",
+describe("Resend request shape", () => {
+  it("creates contacts with segments[], not deprecated audience_id", () => {
+    const payload = contactCreatePayload(EMAIL, SEGMENT_ID, "pt-BR");
+    assert.deepEqual(payload, {
+      email: EMAIL,
       unsubscribed: false,
-      audience_id: "aud_123",
+      segments: [{ id: SEGMENT_ID }],
       properties: { language: "pt-BR" },
     });
+    assert.equal("audience_id" in payload, false);
   });
 
-  it("treats an already-subscribed 409 as success", async () => {
+  it("encodes the email in the add-to-segment path", () => {
+    assert.equal(
+      contactSegmentUrl(EMAIL, SEGMENT_ID),
+      `https://api.resend.com/contacts/${encodeURIComponent(EMAIL)}/segments/${SEGMENT_ID}`,
+    );
+  });
+});
+
+describe("createResendContact", () => {
+  it("POSTs /contacts then POST /contacts/{email}/segments/{id}", async () => {
+    const calls: Call[] = [];
     const result = await createResendContact(
-      { email: "ada@example.com", language: "en", apiKey: "re_test", audienceId: "aud_123" },
-      mockFetch(() => new Response(JSON.stringify({ name: "contact_already_exists", message: "Contact already exists." }), { status: 409 })),
+      { email: EMAIL, language: "pt-BR", apiKey: "re_test", audienceId: SEGMENT_ID },
+      record(calls),
     );
     assert.equal(result.ok, true);
+    assert.equal(calls.length, 2);
+    assert.deepEqual(calls[0], {
+      url: "https://api.resend.com/contacts",
+      method: "POST",
+      body: contactCreatePayload(EMAIL, SEGMENT_ID, "pt-BR"),
+    });
+    assert.deepEqual(calls[1], { url: SEGMENT_URL, method: "POST", body: null });
   });
 
-  it("retries without properties when Resend rejects an unknown language property", async () => {
-    const bodies: unknown[] = [];
+  it("adds an already-existing global contact to the segment", async () => {
+    const calls: Call[] = [];
     const result = await createResendContact(
-      { email: "ada@example.com", language: "en", apiKey: "re_test", audienceId: "aud_123" },
-      mockFetch((_url, init) => {
-        const body = JSON.parse(String(init?.body));
-        bodies.push(body);
-        if (body.properties) {
-          return new Response(JSON.stringify({ message: "Unknown contact property language" }), { status: 422 });
+      { email: EMAIL, language: "en", apiKey: "re_test", audienceId: SEGMENT_ID },
+      record(calls, (call) => {
+        if (call.url === "https://api.resend.com/contacts") {
+          return new Response(JSON.stringify({ name: "contact_already_exists", message: "Contact already exists." }), { status: 409 });
         }
-        return new Response(JSON.stringify({ id: "c2" }), { status: 201 });
+        return new Response(JSON.stringify({ id: SEGMENT_ID }), { status: 200 });
       }),
     );
     assert.equal(result.ok, true);
-    assert.equal(bodies.length, 2);
-    assert.ok("properties" in (bodies[0] as object));
-    assert.equal("properties" in (bodies[1] as object), false);
+    assert.equal(calls[1]?.url, SEGMENT_URL);
+  });
+
+  it("treats already-in-segment as success", async () => {
+    const result = await createResendContact(
+      { email: EMAIL, language: "en", apiKey: "re_test", audienceId: SEGMENT_ID },
+      mockFetch((call) => {
+        if (call.url.includes("/segments/")) {
+          return new Response(JSON.stringify({ message: "Contact is already a member of this segment." }), { status: 409 });
+        }
+        return new Response("{}", { status: 201 });
+      }),
+    );
+    assert.equal(result.ok, true);
+  });
+
+  it("retries without properties when Resend rejects an unknown language property, then still attaches the segment", async () => {
+    const calls: Call[] = [];
+    const result = await createResendContact(
+      { email: EMAIL, language: "en", apiKey: "re_test", audienceId: SEGMENT_ID },
+      record(calls, (call) => {
+        if (call.url === "https://api.resend.com/contacts" && call.body && typeof call.body === "object" && "properties" in call.body) {
+          return new Response(JSON.stringify({ message: "Unknown contact property language" }), { status: 422 });
+        }
+        return new Response("{}", { status: call.url.includes("/segments/") ? 200 : 201 });
+      }),
+    );
+    assert.equal(result.ok, true);
+    assert.equal(calls.length, 3);
+    assert.ok(calls[0]?.body && typeof calls[0].body === "object" && "properties" in calls[0].body);
+    assert.deepEqual(calls[1]?.body, contactCreatePayload(EMAIL, SEGMENT_ID, null));
+    assert.equal(calls[2]?.url, SEGMENT_URL);
+  });
+
+  it("does not add to a segment when create fails for another reason", async () => {
+    const calls: Call[] = [];
+    const result = await createResendContact(
+      { email: EMAIL, language: "en", apiKey: "re_test", audienceId: SEGMENT_ID },
+      record(calls, () => new Response("internal", { status: 500 })),
+    );
+    assert.equal(result.ok, false);
+    assert.equal(calls.length, 1);
   });
 });
 
 describe("handleSubscribeRequest", () => {
-  it("creates a contact for a valid signup", async () => {
-    const calls: string[] = [];
-    const response = await handleSubscribeRequest(request({ email: "ada@example.com", lang: "en", website: "" }), {
+  it("creates a contact and attaches the segment", async () => {
+    const calls: Call[] = [];
+    const response = await handleSubscribeRequest(request({ email: EMAIL, lang: "en", website: "" }), {
       env: SECRETS,
-      fetch: mockFetch((url) => {
-        calls.push(url);
-        return new Response("{}", { status: 201 });
-      }),
+      fetch: record(calls),
     });
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { ok: true });
-    assert.deepEqual(calls, ["https://api.resend.com/contacts"]);
+    assert.deepEqual(
+      calls.map((call) => call.url),
+      ["https://api.resend.com/contacts", SEGMENT_URL],
+    );
   });
 
   it("does not call Resend when the honeypot is filled", async () => {
@@ -175,7 +243,7 @@ describe("handleSubscribeRequest", () => {
   it("fails gracefully when secrets are missing", async () => {
     const logs: string[] = [];
     let called = false;
-    const response = await handleSubscribeRequest(request({ email: "ada@example.com" }), {
+    const response = await handleSubscribeRequest(request({ email: EMAIL }), {
       env: {},
       fetch: mockFetch(() => {
         called = true;
@@ -192,13 +260,13 @@ describe("handleSubscribeRequest", () => {
 
   it("returns a friendly error when Resend is down", async () => {
     const logs: string[] = [];
-    const response = await handleSubscribeRequest(request({ email: "ada@example.com" }), {
+    const response = await handleSubscribeRequest(request({ email: EMAIL }), {
       env: SECRETS,
       fetch: mockFetch(() => new Response("internal", { status: 500 })),
       log: (message) => logs.push(message),
     });
     assert.equal(response.status, 503);
     assert.deepEqual(await response.json(), { ok: false, error: "unavailable" });
-    assert.match(logs.join("\n"), /Resend create contact failed/);
+    assert.match(logs.join("\n"), /Resend subscribe failed/);
   });
 });
