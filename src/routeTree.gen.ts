@@ -18,7 +18,9 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SkillsRouteImport } from './routes/skills'
 import { Route as ApiDraftsRouteImport } from './routes/api/drafts'
 import { Route as ApiSubscribeRouteImport } from './routes/api/subscribe'
+import { Route as EditorialIndexRouteImport } from './routes/editorial.index'
 import { Route as EntriesSlugRouteImport } from './routes/entries/$slug'
+import { Route as EditorialPreviewIdRouteImport } from './routes/editorial.preview.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -65,15 +67,25 @@ const ApiSubscribeRoute = ApiSubscribeRouteImport.update({
   path: '/api/subscribe',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EditorialIndexRoute = EditorialIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => EditorialRoute,
+} as any)
 const EntriesSlugRoute = EntriesSlugRouteImport.update({
   id: '/entries/$slug',
   path: '/entries/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EditorialPreviewIdRoute = EditorialPreviewIdRouteImport.update({
+  id: '/preview/$id',
+  path: '/preview/$id',
+  getParentRoute: () => EditorialRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/editorial': typeof EditorialRoute
+  '/editorial': typeof EditorialRouteWithChildren
   '/fontes': typeof FontesRoute
   '/jardim': typeof JardimRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -82,10 +94,11 @@ export interface FileRoutesByFullPath {
   '/api/drafts': typeof ApiDraftsRoute
   '/api/subscribe': typeof ApiSubscribeRoute
   '/entries/$slug': typeof EntriesSlugRoute
+  '/editorial/': typeof EditorialIndexRoute
+  '/editorial/preview/$id': typeof EditorialPreviewIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/editorial': typeof EditorialRoute
   '/fontes': typeof FontesRoute
   '/jardim': typeof JardimRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -94,11 +107,13 @@ export interface FileRoutesByTo {
   '/api/drafts': typeof ApiDraftsRoute
   '/api/subscribe': typeof ApiSubscribeRoute
   '/entries/$slug': typeof EntriesSlugRoute
+  '/editorial': typeof EditorialIndexRoute
+  '/editorial/preview/$id': typeof EditorialPreviewIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/editorial': typeof EditorialRoute
+  '/editorial': typeof EditorialRouteWithChildren
   '/fontes': typeof FontesRoute
   '/jardim': typeof JardimRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -107,6 +122,8 @@ export interface FileRoutesById {
   '/api/drafts': typeof ApiDraftsRoute
   '/api/subscribe': typeof ApiSubscribeRoute
   '/entries/$slug': typeof EntriesSlugRoute
+  '/editorial/': typeof EditorialIndexRoute
+  '/editorial/preview/$id': typeof EditorialPreviewIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -121,10 +138,11 @@ export interface FileRouteTypes {
     | '/api/drafts'
     | '/api/subscribe'
     | '/entries/$slug'
+    | '/editorial/'
+    | '/editorial/preview/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/editorial'
     | '/fontes'
     | '/jardim'
     | '/robots.txt'
@@ -133,6 +151,8 @@ export interface FileRouteTypes {
     | '/api/drafts'
     | '/api/subscribe'
     | '/entries/$slug'
+    | '/editorial'
+    | '/editorial/preview/$id'
   id:
     | '__root__'
     | '/'
@@ -145,11 +165,13 @@ export interface FileRouteTypes {
     | '/api/drafts'
     | '/api/subscribe'
     | '/entries/$slug'
+    | '/editorial/'
+    | '/editorial/preview/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  EditorialRoute: typeof EditorialRoute
+  EditorialRoute: typeof EditorialRouteWithChildren
   FontesRoute: typeof FontesRoute
   JardimRoute: typeof JardimRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
@@ -225,6 +247,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSubscribeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/editorial/': {
+      id: '/editorial/'
+      path: '/'
+      fullPath: '/editorial/'
+      preLoaderRoute: typeof EditorialIndexRouteImport
+      parentRoute: typeof EditorialRoute
+    }
     '/entries/$slug': {
       id: '/entries/$slug'
       path: '/entries/$slug'
@@ -232,12 +261,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EntriesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/editorial/preview/$id': {
+      id: '/editorial/preview/$id'
+      path: '/preview/$id'
+      fullPath: '/editorial/preview/$id'
+      preLoaderRoute: typeof EditorialPreviewIdRouteImport
+      parentRoute: typeof EditorialRoute
+    }
   }
 }
 
+interface EditorialRouteChildren {
+  EditorialIndexRoute: typeof EditorialIndexRoute
+  EditorialPreviewIdRoute: typeof EditorialPreviewIdRoute
+}
+
+const EditorialRouteChildren: EditorialRouteChildren = {
+  EditorialIndexRoute: EditorialIndexRoute,
+  EditorialPreviewIdRoute: EditorialPreviewIdRoute,
+}
+
+const EditorialRouteWithChildren = EditorialRoute._addFileChildren(
+  EditorialRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  EditorialRoute: EditorialRoute,
+  EditorialRoute: EditorialRouteWithChildren,
   FontesRoute: FontesRoute,
   JardimRoute: JardimRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,

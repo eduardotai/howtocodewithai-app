@@ -1,5 +1,5 @@
 import { entries } from "./entries.ts";
-import { isSkillRow } from "./skills.ts";
+import { FALLBACK_SKILL_SLUGS, isSkillRow, skillSlugFromCmd } from "./skills.ts";
 import {
   AUDIENCE_LABEL,
   STAGE_EN,
@@ -41,6 +41,23 @@ export function uniqueSlug(base: string, taken: Iterable<string>) {
   let slug = base;
   for (let n = 2; used.has(slug); n++) slug = `${base}-${n}`;
   return slug;
+}
+
+/**
+ * Slug first approval would persist. An existing slug wins so published URLs
+ * never change. Preview and updateDraft must share this so they cannot drift.
+ */
+export function predictApprovalSlug(opts: {
+  currentSlug: string | null | undefined;
+  title: string;
+  skill?: boolean;
+  cmd?: string;
+  taken: Iterable<string>;
+}): string {
+  const existing = opts.currentSlug?.trim();
+  if (existing) return existing;
+  const source = opts.skill ? skillSlugFromCmd(opts.cmd ?? "") || opts.title : opts.title;
+  return uniqueSlug(slugify(source), new Set([...CANONICAL_SLUGS, ...FALLBACK_SKILL_SLUGS, ...opts.taken]));
 }
 
 export const TOPICS_LIST: { key: Topic; label: string }[] = [

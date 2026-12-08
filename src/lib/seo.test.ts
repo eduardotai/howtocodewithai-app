@@ -79,6 +79,7 @@ describe("sitemapXml", () => {
     }
     assert.ok(paths.includes(`/entries/${extra}`));
     assert.equal(paths.includes("/editorial"), false);
+    assert.equal(paths.some((path) => path.includes("/editorial/preview")), false);
 
     const xml = sitemapXml(paths);
     assert.match(xml, /^<\?xml version="1.0" encoding="UTF-8"\?>/);

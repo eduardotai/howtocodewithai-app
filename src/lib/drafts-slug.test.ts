@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { CANONICAL_SLUGS, slugify, uniqueSlug } from "./catalog.ts";
+import { CANONICAL_SLUGS, predictApprovalSlug, slugify, uniqueSlug } from "./catalog.ts";
 import { FALLBACK_SKILL_SLUGS, skillSlugFromCmd } from "./skills.ts";
 
 describe("slugify", () => {
@@ -22,5 +22,20 @@ describe("uniqueSlug", () => {
     const slug = uniqueSlug(slugify(skillSlugFromCmd("/grill-with-docs")), taken);
     assert.equal(slug, "grill-with-docs-2");
     assert.equal(FALLBACK_SKILL_SLUGS.includes("grill-with-docs"), true);
+  });
+});
+
+describe("predictApprovalSlug", () => {
+  it("is the slug first approval would persist", () => {
+    const taken = ["other-draft"];
+    assert.equal(
+      predictApprovalSlug({ currentSlug: null, title: "A brand new guide", taken }),
+      uniqueSlug(slugify("A brand new guide"), new Set([...CANONICAL_SLUGS, ...FALLBACK_SKILL_SLUGS, ...taken])),
+    );
+    assert.equal(
+      predictApprovalSlug({ currentSlug: null, title: "Align", skill: true, cmd: "/grill-with-docs", taken: [] }),
+      "grill-with-docs-2",
+    );
+    assert.equal(predictApprovalSlug({ currentSlug: "kept-slug", title: "Changed title", taken: [] }), "kept-slug");
   });
 });

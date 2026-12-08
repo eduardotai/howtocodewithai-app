@@ -1,14 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import type { DraftRow } from "@/lib/catalog";
 import { queryDrafts, type Draft } from "@/lib/drafts";
-import {
-  FALLBACK_SKILL_SLUGS,
-  SKILL_FORMAT,
-  isSkillRow,
-  nextSkillContentJson,
-  parseSkillJson,
-  skillSlugFromCmd,
-} from "@/lib/skills";
+import { SKILL_FORMAT, isSkillRow, nextSkillContentJson, parseSkillJson, skillSlugFromCmd } from "@/lib/skills";
 import type { Audience, ListKind, Topic } from "@/lib/taxonomy";
 
 export const draftFields = z.object({
@@ -125,14 +119,9 @@ export const updateDraft = createServerFn({ method: "POST" })
     // A slug is assigned once, on first approval, so published links never change.
     let slug = current.slug;
     if (!slug && data.status === "aprovado") {
-      const { CANONICAL_SLUGS, slugify, uniqueSlug } = await import("@/lib/catalog");
-      const base = slugify(skill ? skillSlugFromCmd(cmd) || data.fields.title : data.fields.title);
-      const taken = new Set([
-        ...CANONICAL_SLUGS,
-        ...FALLBACK_SKILL_SLUGS,
-        ...(await queryDrafts<{ slug: string }>("select slug from drafts where slug is not null")).map((row) => row.slug),
-      ]);
-      slug = uniqueSlug(base, taken);
+      const { predictApprovalSlug } = await import("@/lib/catalog");
+      const taken = (await queryDrafts<{ slug: string }>("select slug from drafts where slug is not null")).map((row) => row.slug);
+      slug = predictApprovalSlug({ currentSlug: null, title: data.fields.title, skill, cmd, taken });
     }
 
     const f = data.fields;
@@ -194,4 +183,20 @@ export const updateDraft = createServerFn({ method: "POST" })
       console.error("[drafts] catalog columns not applied yet; saved core fields only:", error);
     }
     return { slug };
+  });
+
+export const getDraftPreview = createServerFn({ method: "GET" })
+  .validator(z.object({ id: z.string().min(1).max(64) }))
+  .handler(async ({ data }) => {
+    const { isAdmin } = await import("@/lib/admin.server");
+    const { loadDraftPreview } = await import("@/lib/draft-preview");
+    return loadDraftPreview(data.id, {
+      isAdmin,
+      loadById: async (id) => {
+        const [row] = await queryDrafts<DraftRow>("select * from drafts where id = ?", id);
+        return row;
+      },
+      takenSlugs: async () =>
+        (await queryDrafts<{ slug: string }>("select slug from drafts where slug is not null")).map((row) => row.slug),
+    });
   });
