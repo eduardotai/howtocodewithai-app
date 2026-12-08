@@ -2,8 +2,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Icon, Shell, copyText, useFlash, type CmdConfig } from "@/components/shell";
 import { useLang } from "@/lib/i18n";
+import { listTitle, listExcerpt, matchesFilters, readingLabel, themeLabel, whoLabel } from "@/lib/catalog";
 import { listPublished } from "@/lib/drafts";
-import { STAGE_EN } from "@/lib/entries";
+import { STAGE_EN, type Entry } from "@/lib/entries";
 import { PAGES, seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
@@ -55,56 +56,6 @@ const TOPICS = [
   { key: "agentes", label: "Agents & Tools" },
 ];
 
-const FEATURED = { topic: "contexto", audience: ["iniciante", "avancado", "times"] };
-const FIELD_REPORT = { topic: "agentes", audience: ["avancado", "times"] };
-
-const GUIDES = [
-  {
-    slug: "lauren-tan-slop-free-agents",
-    topic: "revisao",
-    audience: ["avancado", "times"],
-    icon: "eco",
-    stage: "Core guide · 8 min",
-    title: "All code is slop unless your environment stops it",
-    body: "Why automating a sloppy inner loop just produces faster slop — and how pushing rules from prose into architecture, linters, CI, and runtime proof lets agents ship at scale with ~0.5% reverts.",
-    who: "Intermediate & Advanced",
-    theme: "Testing & Review",
-  },
-  {
-    slug: "anthropic-effective-agents-context",
-    topic: "agentes",
-    audience: ["avancado", "times"],
-    icon: "eco",
-    stage: "Core guide · 9 min",
-    title: "Building effective agents and engineering their context",
-    body: "When simple composable workflows beat autonomous agents, how to design clear tools (ACI), and how compaction, external notes, and subagents protect a model's finite attention budget.",
-    who: "Teams",
-    theme: "Agents & Tools",
-  },
-  {
-    slug: "context-rot-lost-in-the-middle",
-    topic: "contexto",
-    audience: ["iniciante", "avancado", "times"],
-    icon: "eco",
-    stage: "Core guide · 7 min",
-    title: "Lost in the middle and context rot: why shorter context wins",
-    body: "What Stanford's U-shaped attention curve and Chroma's 18-model Context Rot study prove about long prompts — and how to structure context so your coding agent stops forgetting rules.",
-    who: "All levels",
-    theme: "Context & Planning",
-  },
-  {
-    slug: "mitchell-hashimoto-ai-adoption",
-    topic: "agentes",
-    audience: ["iniciante", "avancado"],
-    icon: "spa",
-    stage: "Growing · 8 min",
-    title: "My AI adoption journey: six steps from skeptic to harness engineering",
-    body: "How the co-founder of HashiCorp and creator of Ghostty moved past browser chatbots to terminal coding agents — calibrating trust by reproducing his own work and engineering the harness.",
-    who: "Beginners",
-    theme: "Agents & Tools",
-  },
-];
-
 const METHOD = [
   {
     key: "contexto",
@@ -136,20 +87,26 @@ const METHOD = [
 const pillIdle =
   "bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:border-light-primary hover:text-light-on-surface";
 
+function partitionCatalog(catalog: Entry[]) {
+  const featured = catalog.find((entry) => entry.listKind === "featured");
+  const banner = catalog.find((entry) => entry.listKind === "banner");
+  const cards = catalog.filter((entry) => entry.listKind !== "featured" && entry.listKind !== "banner");
+  return { featured, banner, cards, latest: catalog[0] };
+}
+
 function Home() {
   const { t } = useLang();
-  const published = Route.useLoaderData();
+  const catalog = Route.useLoaderData();
   const [audience, setAudience] = useState("todos");
   const [topic, setTopic] = useState("todos");
   const [methodKey, setMethodKey] = useState(METHOD[0].key);
   const [copied, flashCopied] = useFlash();
   const method = METHOD.find((item) => item.key === methodKey) ?? METHOD[0];
-
-  const matches = (card: { topic: string; audience: string[] }) =>
-    (topic === "todos" || card.topic === topic) && (audience === "todos" || card.audience.includes(audience));
-  const showFeatured = matches(FEATURED);
-  const showFieldReport = matches(FIELD_REPORT);
-  const guides = GUIDES.filter(matches);
+  const { featured, banner, cards, latest } = partitionCatalog(catalog);
+  const showFeatured = featured ? matchesFilters(featured, topic, audience) : false;
+  const showFieldReport = banner ? matchesFilters(banner, topic, audience) : false;
+  const guides = cards.filter((entry) => matchesFilters(entry, topic, audience));
+  const latestSlug = latest?.slug ?? "lauren-tan-slop-free-agents";
 
   return (
     <Shell active="sinteses" cmd={HUB_CMD}>
@@ -176,7 +133,7 @@ function Home() {
             <div className="flex flex-wrap items-center gap-gutter-md">
               <Link
                 to="/entries/$slug"
-                params={{ slug: "lauren-tan-slop-free-agents" }}
+                params={{ slug: latestSlug }}
                 className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm bg-light-primary text-light-on-primary rounded border border-light-primary hover:bg-light-primary-container transition-colors duration-state-change ease-state-change"
               >
                 <Icon name="arrow_forward" className="text-title-md" />
@@ -276,43 +233,10 @@ function Home() {
         </div>
       </section>
 
-      {published.length > 0 ? (
-        <section id="published" aria-label={t("Recently published summaries")} className="border-b border-light-outline-variant scroll-mt-16">
-          <div className="max-w-[1200px] mx-auto px-gutter-md md:px-gutter-lg pt-gutter-xl flex flex-col gap-gutter-md">
-            <span className="font-mono text-label-sm text-light-secondary uppercase tracking-wider">{t("Recently published")}</span>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch pb-gutter-xl">
-              {published.map((item) => (
-                <Link
-                  key={item.slug}
-                  to="/entries/$slug"
-                  params={{ slug: item.slug }}
-                  className="group h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md hover:bg-light-surface-container-low card-lift"
-                >
-                  <div className="flex flex-col gap-gutter-sm">
-                    <header className="flex items-center justify-between gap-gutter-sm">
-                      <span className="inline-flex items-center gap-gutter-xs font-mono text-label-sm text-light-secondary">
-                        <Icon name={STAGE_ICON[item.stage]} className="text-label-lg" />
-                        {t(STAGE_EN[item.stage])}
-                      </span>
-                      <Icon name="north_east" className="nudge text-title-md text-light-on-surface-variant group-hover:text-light-primary" />
-                    </header>
-                    <h3 className="font-headline text-headline-md text-light-on-surface text-balance">{item.title}</h3>
-                    <p className="font-body text-body-md text-light-on-surface-variant text-pretty line-clamp-4">{item.lead}</p>
-                  </div>
-                  <footer className="pt-gutter-sm border-t border-light-outline-variant">
-                    <span className="font-mono text-label-sm text-light-on-surface-variant">{item.meta || item.format}</span>
-                  </footer>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-      ) : null}
-
       {/* Guides */}
       <section id="jardim" className="border-b border-light-outline-variant scroll-mt-16">
         <div className="max-w-[1200px] mx-auto px-gutter-md md:px-gutter-lg py-gutter-xl flex flex-col gap-gutter-xl">
-          {showFeatured ? (
+          {showFeatured && featured ? (
             <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg md:p-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-center">
               <div className="lg:col-span-4">
                 <img
@@ -325,25 +249,25 @@ function Home() {
                 <div className="flex flex-wrap items-center gap-gutter-sm">
                   <span className="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-label-sm">
                     <Icon name="eco" className="text-label-lg" />
-                    {t("Core guide")}
+                    {t(STAGE_EN[featured.stage ?? "Perene"])}
                   </span>
                   <span className="font-mono text-label-sm text-light-on-surface-variant tabular-nums">{t("FEATURED GUIDE · PODCAST")}</span>
-                  <span className="font-mono text-label-sm text-light-on-surface-variant">Matt Pocock × NetworkChuck</span>
+                  <span className="font-mono text-label-sm text-light-on-surface-variant">{featured.source}</span>
                 </div>
 
                 <h3 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface text-balance">
-                  {t("How to really code with AI")}
+                  {t(featured.title)}
                 </h3>
 
                 <p className="font-body text-body-lg text-light-on-surface-variant text-pretty">
-                  {t("A practical 6-step workflow: align first, write a short plan, break into small tasks, build in parallel, review by risk, and turn mistakes into permanent rules.")}
+                  {t(listExcerpt(featured))}
                 </p>
 
                 <div className="pt-gutter-sm flex flex-wrap items-center justify-between gap-gutter-md border-t border-light-outline-variant">
                   <span className="font-mono text-label-sm text-light-on-surface-variant">{t("Includes 6 copyable skills and recommended books")}</span>
                   <Link
                     to="/entries/$slug"
-                    params={{ slug: "matt-pocock-networkchuck" }}
+                    params={{ slug: featured.slug }}
                     className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-primary hover:text-light-secondary transition-colors duration-state-change"
                   >
                     <span>{t("Read the full guide")}</span>
@@ -354,26 +278,26 @@ function Home() {
             </article>
           ) : null}
 
-          {showFieldReport ? (
+          {showFieldReport && banner ? (
             <Link
               to="/entries/$slug"
-              params={{ slug: "agentic-dev-setup-omarchy" }}
+              params={{ slug: banner.slug }}
               className="group bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg md:p-gutter-xl flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg hover:bg-light-surface-container-low card-lift"
             >
               <div className="flex flex-col gap-gutter-md">
                 <div className="flex flex-wrap items-center gap-gutter-sm">
                   <span className="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-label-sm">
                     <Icon name="spa" className="text-label-lg" />
-                    {t("Growing")}
+                    {t(STAGE_EN[banner.stage ?? "Em Cultivo"])}
                   </span>
                   <span className="font-mono text-label-sm text-light-on-surface-variant tabular-nums">{t("FIELD REPORT · 10 MIN")}</span>
                   <span className="font-mono text-label-sm text-light-on-surface-variant">{t("Omarchy · Herdr · Multi-Model")}</span>
                 </div>
                 <h3 className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface text-balance">
-                  {t("Agentic Setup on Omarchy Linux")}
+                  {t(listTitle(banner))}
                 </h3>
                 <p className="font-body text-body-lg text-light-on-surface-variant text-pretty max-w-prose">
-                  {t("How we organized five repositories with Herdr worktrees, guardrails, just verify, and a four-role AI team — plus what broke in real testing.")}
+                  {t(listExcerpt(banner))}
                 </p>
               </div>
               <span className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-primary shrink-0">
@@ -395,17 +319,17 @@ function Home() {
                   <div className="flex flex-col gap-gutter-sm">
                     <header className="flex items-center justify-between gap-gutter-sm">
                       <span className="inline-flex items-center gap-gutter-xs font-mono text-label-sm text-light-secondary">
-                        <Icon name={guide.icon} className="text-label-lg" />
-                        {t(guide.stage)}
+                        <Icon name={STAGE_ICON[guide.stage ?? "Semente"]} className="text-label-lg" />
+                        {t(readingLabel(guide))}
                       </span>
                       <Icon name="north_east" className="nudge text-title-md text-light-on-surface-variant group-hover:text-light-primary" />
                     </header>
                     <h3 className="font-headline text-headline-md text-light-on-surface text-balance">{t(guide.title)}</h3>
-                    <p className="font-body text-body-md text-light-on-surface-variant text-pretty">{t(guide.body)}</p>
+                    <p className="font-body text-body-md text-light-on-surface-variant text-pretty">{t(listExcerpt(guide))}</p>
                   </div>
                   <footer className="pt-gutter-sm border-t border-light-outline-variant flex items-center justify-between">
-                    <span className="font-mono text-label-sm text-light-on-surface-variant">{t(guide.who)}</span>
-                    <span className="font-mono text-label-sm text-light-on-surface-variant">{t(guide.theme)}</span>
+                    <span className="font-mono text-label-sm text-light-on-surface-variant">{t(whoLabel(guide))}</span>
+                    <span className="font-mono text-label-sm text-light-on-surface-variant">{t(themeLabel(guide))}</span>
                   </footer>
                 </Link>
               ))}

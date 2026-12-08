@@ -69,7 +69,7 @@ describe("seoHead", () => {
 describe("sitemapXml", () => {
   it("lists public routes and every guide, never editorial", () => {
     const extra = "approved-draft-from-d1";
-    const paths = publicSitemapPaths([extra]);
+    const paths = publicSitemapPaths([...entries.map((entry) => entry.slug), extra]);
     assert.deepEqual(
       ["/", "/fontes", "/skills", "/jardim"].every((path) => paths.includes(path)),
       true,

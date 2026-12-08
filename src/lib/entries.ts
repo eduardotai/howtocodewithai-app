@@ -17,6 +17,22 @@ export type ArticleSection = {
   blocks: ArticleBlock[];
 };
 
+export const TOPICS = {
+  contexto: "Context & Planning",
+  revisao: "Testing & Review",
+  agentes: "Agents & Tools",
+} as const;
+export type Topic = keyof typeof TOPICS;
+
+export const AUDIENCE_LABEL = {
+  iniciante: "Beginners",
+  avancado: "Intermediate & Advanced",
+  times: "Teams",
+} as const;
+export type Audience = keyof typeof AUDIENCE_LABEL;
+
+export type ListKind = "featured" | "banner" | "card";
+
 export type Entry = {
   slug: string;
   source: string;
@@ -42,6 +58,26 @@ export type Entry = {
   body?: string;
   /** Long-form article body, rendered in order right after the header. */
   sections?: ArticleSection[];
+  /** Hub/jardim taxonomy. New editorial drafts default to card + contexto + all audiences. */
+  topic?: Topic;
+  audience?: Audience[];
+  listKind?: ListKind;
+  /** Jardim topic line when it should be shorter than source/origin. */
+  gardenTopic?: string;
+  /** Jardim / field-report title when it should be shorter than the article H1. */
+  shortTitle?: string;
+  /** Hub card/banner blurb when it should differ from the article excerpt. */
+  listExcerpt?: string;
+  /** Hub card footer (left). */
+  who?: string;
+  /** Hub card stage line, e.g. "Core guide · 8 min". */
+  readingLabel?: string;
+  /** ISO timestamp used to sort the live catalog. */
+  publishedAt?: string;
+  /** Optional PT-BR overrides; the EN/PT toggle still uses `t()` + ARTICLE_PT when these are empty. */
+  titlePt?: string;
+  leadPt?: string;
+  bodyPt?: string;
 };
 
 export const entries: Entry[] = [
@@ -52,6 +88,10 @@ export const entries: Entry[] = [
     excerpt:
       "A practical 6-step workflow: align first, write a short plan, break into small tasks, build in parallel, review by risk, and turn mistakes into permanent rules.",
     status: "ready",
+    topic: "contexto",
+    audience: ["iniciante", "avancado", "times"],
+    listKind: "featured",
+    publishedAt: "2026-12-01T00:00:00.000Z",
     kicker: "Podcast Summary",
     stage: "Perene",
     origin: "Podcast · Matt Pocock × NetworkChuck",
@@ -140,6 +180,13 @@ export const entries: Entry[] = [
     "title": "Building a calm, safe workspace for coding with AI agents",
     "excerpt": "How we organized five real projects on Linux with isolated workspaces, automatic safety nets, one shared instruction file, and a multi-model team — plus what broke when we tested it for real.",
     "status": "ready",
+    "topic": "agentes",
+    "audience": ["avancado", "times"],
+    "listKind": "banner",
+    "shortTitle": "Agentic Setup on Omarchy Linux",
+    "gardenTopic": "Omarchy · Herdr · Multi-Model",
+    "listExcerpt": "How we organized five repositories with Herdr worktrees, guardrails, just verify, and a four-role AI team — plus what broke in real testing.",
+    "publishedAt": "2026-12-05T00:00:00.000Z",
     "kicker": "Field Report",
     "stage": "Em Cultivo",
     "origin": "Hands-on setup & migration test · Dec 2026",
@@ -493,6 +540,13 @@ export const entries: Entry[] = [
     excerpt:
       "Why automating a sloppy inner loop just produces faster slop — and how pushing rules from prose into architecture, linters, CI, and runtime proof lets agents ship at scale with ~0.5% reverts.",
     status: "ready",
+    topic: "revisao",
+    audience: ["avancado", "times"],
+    listKind: "card",
+    who: "Intermediate & Advanced",
+    gardenTopic: "Lauren Tan (@poteto)",
+    readingLabel: "Core guide · 8 min",
+    publishedAt: "2026-12-08T00:00:00.000Z",
     kicker: "Talk & X Summary",
     stage: "Perene",
     origin: "Keynote · AI Engineer CODE · X & pstack",
@@ -694,6 +748,12 @@ export const entries: Entry[] = [
     excerpt:
       "When simple composable workflows beat autonomous agents, how to design clear tools (ACI), and how compaction, external notes, and subagents protect a model's finite attention budget.",
     status: "ready",
+    topic: "agentes",
+    audience: ["avancado", "times"],
+    listKind: "card",
+    who: "Teams",
+    readingLabel: "Core guide · 9 min",
+    publishedAt: "2026-12-06T00:00:00.000Z",
     kicker: "Engineering Guide",
     stage: "Perene",
     origin: "Articles · Anthropic Engineering · Dec 2024 – Sep 2025",
@@ -905,6 +965,12 @@ export const entries: Entry[] = [
     excerpt:
       "What Stanford's U-shaped attention curve and Chroma's 18-model Context Rot study prove about long prompts — and how to structure context so your coding agent stops forgetting rules.",
     status: "ready",
+    topic: "contexto",
+    audience: ["iniciante", "avancado", "times"],
+    listKind: "card",
+    who: "All levels",
+    readingLabel: "Core guide · 7 min",
+    publishedAt: "2026-12-07T00:00:00.000Z",
     kicker: "Research Summary",
     stage: "Perene",
     origin: "Papers · Liu et al. (TACL 2024) & Chroma (Jul 2025)",
@@ -1104,6 +1170,13 @@ export const entries: Entry[] = [
     excerpt:
       "How the co-founder of HashiCorp and creator of Ghostty moved past browser chatbots to terminal coding agents — calibrating trust by reproducing his own work and engineering the harness.",
     status: "ready",
+    topic: "agentes",
+    audience: ["iniciante", "avancado"],
+    listKind: "card",
+    who: "Beginners",
+    gardenTopic: "Mitchell Hashimoto",
+    readingLabel: "Growing · 8 min",
+    publishedAt: "2026-12-07T12:00:00.000Z",
     kicker: "Essay Summary",
     stage: "Em Cultivo",
     origin: "Essay · mitchellh.com · Feb 2026",

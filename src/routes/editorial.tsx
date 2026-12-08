@@ -1,9 +1,19 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Icon, LanguageButton, Logo, useFlash } from "@/components/shell";
+import { AUDIENCE_LIST, TOPICS_LIST, isListKind, isTopic, parseAudience } from "@/lib/catalog";
 import { STAGE_EN } from "@/lib/entries";
 import { useLang } from "@/lib/i18n";
-import { adminLogin, adminLogout, createDraft, getAdminData, updateDraft, type Draft, type DraftStatus } from "@/lib/drafts";
+import {
+  adminLogin,
+  adminLogout,
+  createDraft,
+  draftFields,
+  getAdminData,
+  updateDraft,
+  type Draft,
+  type DraftStatus,
+} from "@/lib/drafts";
 import { PAGES, seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/editorial")({
@@ -28,8 +38,28 @@ const FORMATS = ["Artigo", "Podcast", "Paper", "Vídeo", "Livro", "Thread"];
 // Formats are stored as typed; these give the Portuguese values an English label to translate from.
 const FORMAT_EN: Record<string, string> = { Artigo: "Article", Vídeo: "Video", Livro: "Book" };
 
-type Fields = Pick<Draft, "format" | "meta" | "source" | "stage" | "title" | "lead" | "body">;
-const pick = ({ format, meta, source, stage, title, lead, body }: Draft): Fields => ({ format, meta, source, stage, title, lead, body });
+type Fields = ReturnType<typeof draftFields.parse>;
+const pick = (draft: Draft): Fields =>
+  draftFields.parse({
+    format: draft.format,
+    meta: draft.meta,
+    source: draft.source,
+    stage: draft.stage,
+    title: draft.title,
+    lead: draft.lead,
+    body: draft.body,
+    kicker: draft.kicker,
+    topic: isTopic(draft.topic) ? draft.topic : "contexto",
+    audience: parseAudience(draft.audience),
+    list_kind: isListKind(draft.list_kind) ? draft.list_kind : "card",
+    short_title: draft.short_title,
+    list_excerpt: draft.list_excerpt,
+    who_label: draft.who_label,
+    reading_label: draft.reading_label,
+    title_pt: draft.title_pt,
+    lead_pt: draft.lead_pt,
+    body_pt: draft.body_pt,
+  });
 
 const inputBase = "w-full px-gutter-md py-gutter-sm text-light-on-surface rounded border border-light-outline-variant focus:border-light-primary focus:ring-0";
 const labelClass = "font-mono text-label-sm text-light-on-surface-variant";
@@ -193,10 +223,19 @@ function Panel({ drafts }: { drafts: Draft[] }) {
     }, "New draft created.");
   const logout = () => run(() => adminLogout(), "Signed out.");
 
-  const field = (key: keyof Fields) => ({
-    value: fields?.[key] ?? "",
-    onChange: (event: { target: { value: string } }) => setFields((current) => current && { ...current, [key]: event.target.value }),
+  const field = (key: Exclude<keyof Fields, "audience">) => ({
+    value: typeof fields?.[key] === "string" ? fields[key] : "",
+    onChange: (event: { target: { value: string } }) =>
+      setFields((current) => current && { ...current, [key]: event.target.value as Fields[typeof key] }),
   });
+  const toggleAudience = (key: Fields["audience"][number]) => {
+    setFields((current) => {
+      if (!current) return current;
+      const has = current.audience.includes(key);
+      const audience = has ? current.audience.filter((item) => item !== key) : [...current.audience, key];
+      return { ...current, audience: audience.length > 0 ? audience : current.audience };
+    });
+  };
 
   const isLive = selected?.status === "aprovado";
   const pendingCount = drafts.filter((draft) => draft.status === "pendente").length;
@@ -426,6 +465,82 @@ function Panel({ drafts }: { drafts: Draft[] }) {
                       className={`${inputBase} bg-light-surface-container-low font-mono text-mono-md leading-relaxed`}
                     />
                   </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+                    <div className="flex flex-col gap-gutter-xs">
+                      <label htmlFor="field-kicker" className={labelClass}>
+                        {t("KICKER (E.G. FIELD REPORT)")}
+                      </label>
+                      <input id="field-kicker" type="text" {...field("kicker")} className={`${inputBase} bg-light-surface-container-low font-mono text-mono-md`} />
+                    </div>
+                    <div className="flex flex-col gap-gutter-xs">
+                      <label htmlFor="field-topic" className={labelClass}>
+                        {t("HUB TOPIC")}
+                      </label>
+                      <select id="field-topic" {...field("topic")} className={`${inputBase} bg-light-surface-container-low font-body text-body-md`}>
+                        {TOPICS_LIST.map((item) => (
+                          <option key={item.key} value={item.key}>
+                            {t(item.label)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="flex flex-col gap-gutter-xs">
+                      <label htmlFor="field-list-kind" className={labelClass}>
+                        {t("HUB LAYOUT")}
+                      </label>
+                      <select id="field-list-kind" {...field("list_kind")} className={`${inputBase} bg-light-surface-container-low font-body text-body-md`}>
+                        <option value="card">{t("Card")}</option>
+                        <option value="featured">{t("Featured")}</option>
+                        <option value="banner">{t("Banner")}</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <fieldset className="flex flex-col gap-gutter-sm">
+                    <legend className={labelClass}>{t("SHOWN TO")}</legend>
+                    <div className="flex flex-wrap gap-gutter-sm">
+                      {AUDIENCE_LIST.map((item) => (
+                        <label key={item.key} className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-on-surface">
+                          <input
+                            type="checkbox"
+                            checked={fields.audience.includes(item.key)}
+                            onChange={() => toggleAudience(item.key)}
+                          />
+                          {t(item.label)}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+
+                  <details className="border border-light-outline-variant rounded-md">
+                    <summary className="cursor-pointer px-gutter-md py-gutter-sm font-mono text-label-sm text-light-on-surface-variant">
+                      {t("PORTUGUESE (OPTIONAL)")}
+                    </summary>
+                    <div className="px-gutter-md pb-gutter-md flex flex-col gap-gutter-md">
+                      <p className="font-body text-body-md text-light-on-surface-variant">
+                        {t("Leave blank to keep using the built-in English → PT-BR dictionary. Fill these in for new guides that are not in the dictionary yet.")}
+                      </p>
+                      <div className="flex flex-col gap-gutter-xs">
+                        <label htmlFor="field-title-pt" className={labelClass}>
+                          {t("TITLE (PT-BR)")}
+                        </label>
+                        <input id="field-title-pt" type="text" {...field("title_pt")} className={`${inputBase} bg-light-surface-container-lowest font-headline text-headline-md`} />
+                      </div>
+                      <div className="flex flex-col gap-gutter-xs">
+                        <label htmlFor="field-lead-pt" className={labelClass}>
+                          {t("SHORT SUMMARY (PT-BR)")}
+                        </label>
+                        <textarea id="field-lead-pt" rows={2} {...field("lead_pt")} className={`${inputBase} bg-light-surface-container-lowest font-body text-body-md`} />
+                      </div>
+                      <div className="flex flex-col gap-gutter-xs">
+                        <label htmlFor="field-body-pt" className={labelClass}>
+                          {t("KEY POINTS (PT-BR)")}
+                        </label>
+                        <textarea id="field-body-pt" rows={6} {...field("body_pt")} className={`${inputBase} bg-light-surface-container-low font-mono text-mono-md leading-relaxed`} />
+                      </div>
+                    </div>
+                  </details>
 
                   <div className="pt-gutter-md border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-gutter-md">
                     <span className="font-mono text-label-sm text-light-on-surface-variant">

@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { entries, type Stage } from "@/lib/entries";
+import { CANONICAL_SLUGS, mergeCatalog, parseAudience, resolveEntry, slugify, uniqueSlug, type DraftRow } from "@/lib/catalog";
+import { type Audience, type Entry, type ListKind, type Stage, type Topic } from "@/lib/entries";
 
 export type DraftStatus = "pendente" | "aprovado" | "recusado";
 export type Draft = {
@@ -14,6 +15,17 @@ export type Draft = {
   title: string;
   lead: string;
   body: string;
+  kicker: string;
+  topic: Topic;
+  audience: string;
+  list_kind: ListKind;
+  short_title: string;
+  list_excerpt: string;
+  who_label: string;
+  reading_label: string;
+  title_pt: string;
+  lead_pt: string;
+  body_pt: string;
 };
 export type PublishedDraft = Omit<Draft, "id" | "status"> & { slug: string };
 
@@ -25,9 +37,25 @@ export const draftFields = z.object({
   title: z.string().trim().max(300).default(""),
   lead: z.string().trim().max(2000).default(""),
   body: z.string().max(50_000).default(""),
+  kicker: z.string().trim().max(80).default(""),
+  topic: z.enum(["contexto", "revisao", "agentes"]).default("contexto"),
+  audience: z
+    .array(z.enum(["iniciante", "avancado", "times"]))
+    .min(1)
+    .max(3)
+    .default(["iniciante", "avancado", "times"]),
+  list_kind: z.enum(["featured", "banner", "card"]).default("card"),
+  short_title: z.string().trim().max(300).default(""),
+  list_excerpt: z.string().trim().max(2000).default(""),
+  who_label: z.string().trim().max(80).default(""),
+  reading_label: z.string().trim().max(80).default(""),
+  title_pt: z.string().trim().max(300).default(""),
+  lead_pt: z.string().trim().max(2000).default(""),
+  body_pt: z.string().max(50_000).default(""),
 });
 
-const COLUMNS = "id, status, slug, format, meta, source, stage, title, lead, body";
+// SELECT * so the Worker still boots if 0002 has not been applied yet (new
+// fields simply come back undefined and withDraftDefaults fills them).
 
 async function query<T>(sql: string, ...params: unknown[]) {
   const mod = await import("@/lib/d1.server");
@@ -39,16 +67,30 @@ async function admin() {
   await mod.requireAdmin();
 }
 
-export function slugify(title: string) {
-  return (
-    title
-      .normalize("NFD")
-      .replace(/[̀-ͯ]/g, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "")
-      .slice(0, 80) || "sintese"
-  );
+export { slugify, uniqueSlug };
+
+export function audienceJson(audience: Audience[]): string {
+  return JSON.stringify(audience);
+}
+
+function emptyDraftExtras() {
+  return {
+    kicker: "",
+    topic: "contexto" as Topic,
+    audience: '["iniciante","avancado","times"]',
+    list_kind: "card" as ListKind,
+    short_title: "",
+    list_excerpt: "",
+    who_label: "",
+    reading_label: "",
+    title_pt: "",
+    lead_pt: "",
+    body_pt: "",
+  };
+}
+
+function withDraftDefaults<T extends Partial<Draft>>(row: T): T & ReturnType<typeof emptyDraftExtras> {
+  return { ...emptyDraftExtras(), ...row };
 }
 
 // ---- Admin (cookie-gated) ----
@@ -56,7 +98,9 @@ export function slugify(title: string) {
 export const getAdminData = createServerFn({ method: "GET" }).handler(async () => {
   const { adminConfigured, isAdmin } = await import("@/lib/admin.server");
   if (!(await isAdmin())) return { configured: adminConfigured(), authed: false as const, drafts: [] as Draft[] };
-  const drafts = await query<Draft>(`select ${COLUMNS} from drafts order by created_at desc`);
+  const drafts = (await query<Draft>(`select * from drafts order by created_at desc`)).map((row) =>
+    withDraftDefaults(row),
+  );
   return { configured: true, authed: true as const, drafts };
 });
 
@@ -97,15 +141,16 @@ export const updateDraft = createServerFn({ method: "POST" })
     if (!slug && data.status === "aprovado") {
       const base = slugify(data.fields.title);
       const taken = new Set([
-        ...entries.map((entry) => entry.slug),
-        ...(await query<{ slug: string }>("select slug from drafts where slug like ?", `${base}%`)).map((row) => row.slug),
+        ...CANONICAL_SLUGS,
+        ...(await query<{ slug: string }>("select slug from drafts where slug is not null")).map((row) => row.slug),
       ]);
-      slug = base;
-      for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
+      slug = uniqueSlug(base, taken);
     }
 
     const f = data.fields;
     const now = new Date().toISOString();
+    // Original columns (0001) — always present. content_json is intentionally
+    // not written here so approving/editing in the form cannot wipe a seeded article.
     await query(
       `update drafts set
         format = ?1, meta = ?2, source = ?3, stage = ?4, title = ?5, lead = ?6, body = ?7,
@@ -114,35 +159,84 @@ export const updateDraft = createServerFn({ method: "POST" })
         published_at = case when coalesce(?8, status) = 'aprovado' then coalesce(published_at, ?10) else published_at end,
         updated_at = ?10
       where id = ?11`,
-      f.format, f.meta, f.source, f.stage, f.title, f.lead, f.body, data.status ?? null, slug, now, data.id,
+      f.format,
+      f.meta,
+      f.source,
+      f.stage,
+      f.title,
+      f.lead,
+      f.body,
+      data.status ?? null,
+      slug,
+      now,
+      data.id,
     );
+    try {
+      await query(
+        `update drafts set
+          kicker = ?1, topic = ?2, audience = ?3, list_kind = ?4,
+          short_title = ?5, list_excerpt = ?6, who_label = ?7, reading_label = ?8,
+          title_pt = ?9, lead_pt = ?10, body_pt = ?11, updated_at = ?12
+        where id = ?13`,
+        f.kicker,
+        f.topic,
+        audienceJson(f.audience),
+        f.list_kind,
+        f.short_title,
+        f.list_excerpt,
+        f.who_label,
+        f.reading_label,
+        f.title_pt,
+        f.lead_pt,
+        f.body_pt,
+        now,
+        data.id,
+      );
+    } catch (error) {
+      console.error("[drafts] catalog columns not applied yet; saved core fields only:", error);
+    }
     return { slug };
   });
 
-// ---- Public (approved only) ----
+// ---- Public (approved + bundled fallback) ----
 
-const PUBLIC_COLUMNS = "slug, format, meta, source, stage, title, lead, body";
-
-// Public reads never take the site down: a DB outage just hides the published drafts.
-export async function loadPublished(): Promise<PublishedDraft[]> {
+async function loadDraftRows(): Promise<{ ok: true; rows: DraftRow[] } | { ok: false }> {
   try {
-    return await query<PublishedDraft>(`select ${PUBLIC_COLUMNS} from drafts where status = 'aprovado' order by published_at desc limit 50`);
+    const rows = await query<DraftRow>(`select * from drafts where slug is not null`);
+    return { ok: true, rows };
   } catch (error) {
-    console.error("[drafts] listPublished failed:", error);
-    return [];
+    console.error("[drafts] D1 catalog read failed:", error);
+    return { ok: false };
   }
 }
 
-export const listPublished = createServerFn({ method: "GET" }).handler(loadPublished);
+export async function loadCatalog(): Promise<Entry[]> {
+  const result = await loadDraftRows();
+  if (!result.ok) return mergeCatalog(false, []);
+  return mergeCatalog(true, result.rows);
+}
+
+export async function loadEntry(slug: string): Promise<Entry | undefined> {
+  try {
+    const rows = await query<DraftRow>(`select * from drafts where slug = ?`, slug);
+    return resolveEntry(true, rows, slug);
+  } catch (error) {
+    console.error("[drafts] loadEntry failed:", error);
+    return resolveEntry(false, [], slug);
+  }
+}
+
+/** Public catalog: approved D1 rows + bundled fallback. */
+export async function loadPublished(): Promise<Entry[]> {
+  return loadCatalog();
+}
+
+export const listPublished = createServerFn({ method: "GET" }).handler(loadCatalog);
 
 export const getPublished = createServerFn({ method: "GET" })
   .validator(z.object({ slug: z.string().max(120) }))
-  .handler(async ({ data }) => {
-    try {
-      const rows = await query<PublishedDraft>(`select ${PUBLIC_COLUMNS} from drafts where status = 'aprovado' and slug = ?`, data.slug);
-      return rows[0] ?? null;
-    } catch (error) {
-      console.error("[drafts] getPublished failed:", error);
-      return null;
-    }
-  });
+  .handler(async ({ data }) => (await loadEntry(data.slug)) ?? null);
+
+export function audienceFromDraft(raw: string): Audience[] {
+  return parseAudience(raw);
+}

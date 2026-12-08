@@ -1,23 +1,37 @@
 import { createFileRoute, Link, type LinkProps } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { CatalogHero, FilterChips } from "@/components/catalog";
 import { Icon, Shell, type CmdConfig } from "@/components/shell";
+import { listPublished } from "@/lib/drafts";
 import { useLang } from "@/lib/i18n";
+import type { Entry } from "@/lib/entries";
 import { PAGES, seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/fontes")({
+  loader: () => listPublished(),
   head: () => seoHead(PAGES.fontes),
   component: Fontes,
 });
 
 type Format = "todos" | "podcast" | "artigo" | "livro";
 
-const FORMATS: { key: Format; label: string }[] = [
-  { key: "todos", label: "All formats (8)" },
-  { key: "podcast", label: "Podcasts & Talks" },
-  { key: "artigo", label: "Articles & Research" },
-  { key: "livro", label: "Books & Prompts" },
-];
+function formatOptions(count: number): { key: Format; label: ReactNode }[] {
+  return [
+    { key: "todos", label: <AllFormatsLabel count={count} /> },
+    { key: "podcast", label: "Podcasts & Talks" },
+    { key: "artigo", label: "Articles & Research" },
+    { key: "livro", label: "Books & Prompts" },
+  ];
+}
+
+function AllFormatsLabel({ count }: { count: number }) {
+  const { t } = useLang();
+  return (
+    <>
+      {t("All formats")} ({count})
+    </>
+  );
+}
 
 const MATT_ENTRY = { to: "/entries/$slug", params: { slug: "matt-pocock-networkchuck" } } as const;
 const OMARCHY_ENTRY = { to: "/entries/$slug", params: { slug: "agentic-dev-setup-omarchy" } } as const;
@@ -130,9 +144,31 @@ const FONTES_CMD: CmdConfig = {
   ],
 };
 
+function extraSources(catalog: Entry[]): (typeof SOURCES)[number][] {
+  const known = new Set(SOURCES.map((source) => source.link.params?.slug).filter((slug): slug is string => Boolean(slug)));
+  return catalog
+    .filter((entry) => !known.has(entry.slug))
+    .map((entry) => {
+      const kicker = (entry.kicker ?? "").toLowerCase();
+      const isTalk = kicker.includes("podcast") || kicker.includes("talk");
+      return {
+        format: (isTalk ? "podcast" : "artigo") as Format,
+        icon: isTalk ? "podcasts" : "article",
+        kind: (entry.kicker || entry.source).toUpperCase(),
+        title: entry.title,
+        body: entry.excerpt,
+        status: "Published",
+        cta: "Read summary",
+        link: { to: "/entries/$slug" as const, params: { slug: entry.slug } },
+      };
+    });
+}
+
 function Fontes() {
+  const catalog = Route.useLoaderData();
   const [format, setFormat] = useState<Format>("todos");
   const { t } = useLang();
+  const sources = [...SOURCES, ...extraSources(catalog)];
 
   return (
     <Shell active="fontes" cmd={FONTES_CMD} tagline="Two practical summaries a week on coding with AI — without the hype.">
@@ -142,13 +178,13 @@ function Fontes() {
         title="Where our summaries come from."
         lead="We follow podcasts, interviews, articles, research papers, books, and open prompt libraries — turning hours of dense material into short, practical reads twice a week."
       >
-        <FilterChips label="Filter sources by format" value={format} onChange={setFormat} options={FORMATS} />
+        <FilterChips label="Filter sources by format" value={format} onChange={setFormat} options={formatOptions(sources.length)} />
       </CatalogHero>
 
       <section className="bg-light-surface-container-low border-b border-light-outline-variant">
         <div className="max-w-[1200px] mx-auto px-gutter-md md:px-gutter-lg py-gutter-xl">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
-            {SOURCES.filter((source) => format === "todos" || source.format === format).map((source) => (
+            {sources.filter((source) => format === "todos" || source.format === format).map((source) => (
               <Link
                 key={t(source.title)}
                 to={source.link.to}

@@ -30,7 +30,7 @@ npx wrangler dev
 
 Push to `main`. **Cloudflare Workers Builds** runs `npm run build` and deploys Worker `howtocodewithai`. Do not add a Vercel project.
 
-D1 schema: `npx wrangler d1 migrations apply howtocodewithai --remote` (and the preview database if you use branch previews).
+D1 schema is **not** applied by Workers Builds. After deploy, run the commands in **D1 migrations** below (`--remote` on `howtocodewithai` and `howtocodewithai-preview`).
 
 ## Secrets and bindings
 
@@ -50,13 +50,39 @@ Footer signup is `POST /api/subscribe` (`src/routes/api/subscribe.ts` + `src/lib
 
 ## Where content lives
 
+**One publishing pipeline.** Approving a draft in `/editorial` (status `aprovado`) is what makes a guide live: hub lists, `/jardim`, `/fontes`, `/entries/<slug>`, SEO tags, and `sitemap.xml`.
+
 | Kind | Location | How it appears |
 | --- | --- | --- |
-| Published guides | `src/lib/entries.ts` | `/entries/<slug>`, hub, sitemap |
-| Copy / PT-BR | `src/lib/i18n.ts` | Client language toggle |
-| Editorial drafts | D1 table `drafts` | `/editorial` (owner). Approved rows also show as `/entries/<slug>` and on the hub |
+| Live catalog | D1 table `drafts` where `status = 'aprovado'` | Hub, garden, sources, guide page, sitemap |
+| Bundled fallback + seed | `src/lib/entries.ts` | Used only when D1 is down, or for a slug that has **no D1 row yet** (migration 0003 not applied). If D1 already has that slug, D1 wins — including unpublish. |
+| Copy / PT-BR | `src/lib/i18n.ts` + optional `title_pt` / `lead_pt` / `body_pt` on the draft | Client language toggle. Existing guides keep the dictionary; new guides can store PT-BR in the admin. |
+| Editorial drafts | D1 `drafts` (`pendente` / `recusado`) | `/editorial` only. Pending rows are never listed or added to the sitemap. |
 
-Do not store drafts in `entries.ts`. Do not put `user_id` / personal data in D1; approved drafts are public.
+Do not put `user_id` / personal data in D1; approved drafts are public.
+
+### D1 migrations (manual — Workers Builds does not apply them)
+
+`wrangler deploy` / Cloudflare Workers Builds ships the Worker only. Schema and seed live in `migrations-d1/` and must be applied separately:
+
+```bash
+npx wrangler d1 migrations apply howtocodewithai --remote
+npx wrangler d1 migrations apply howtocodewithai-preview --remote
+```
+
+| File | What it does | Safe on production? |
+| --- | --- | --- |
+| `0001_drafts.sql` | Original drafts table | Already applied |
+| `0002_catalog_columns.sql` | `ALTER TABLE … ADD COLUMN` (kicker, topic, bilingual fields, `content_json`, …) | Yes — additive, no row updates |
+| `0003_seed_canonical_guides.sql` | `INSERT … SELECT WHERE NOT EXISTS` the 6 live guides as `aprovado` | Yes — never updates existing rows, so the 3 pending drafts stay `pendente` |
+
+Apply **0002 then 0003** (one `migrations apply` command runs every pending file in order) after this code is on `main`, **before** relying on admin edits of the original 6. Until 0003 runs, those 6 still render from `entries.ts` with the same URLs.
+
+Regenerate 0003 after editing `src/lib/entries.ts`:
+
+```bash
+node scripts/generate-guide-seed.mjs
+```
 
 ## Manifest
 

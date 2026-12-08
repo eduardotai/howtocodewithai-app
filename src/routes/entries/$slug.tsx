@@ -1,28 +1,16 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 import { Icon, ReadingModeSwitch, Shell, copyText, useFlash, type CmdConfig } from "@/components/shell";
-import { STAGE_EN, getEntry, type ArticleBlock, type ArticleSection, type Entry } from "@/lib/entries";
+import { STAGE_EN, type ArticleBlock, type ArticleSection, type Entry } from "@/lib/entries";
 import { useLang } from "@/lib/i18n";
 import { getPublished } from "@/lib/drafts";
 import { entrySeo } from "@/lib/seo";
 
 export const Route = createFileRoute("/entries/$slug")({
   loader: async ({ params }): Promise<Entry> => {
-    const entry = getEntry(params.slug);
-    if (entry) return entry;
-    const draft = await getPublished({ data: { slug: params.slug } });
-    if (!draft) throw notFound();
-    return {
-      slug: draft.slug,
-      source: draft.meta || draft.format,
-      title: draft.title,
-      excerpt: draft.lead,
-      lead: draft.lead,
-      status: "ready",
-      stage: draft.stage,
-      origin: draft.source,
-      body: draft.body,
-    };
+    const entry = await getPublished({ data: { slug: params.slug } });
+    if (!entry) throw notFound();
+    return entry;
   },
   head: ({ loaderData }) => (loaderData ? entrySeo(loaderData) : {}),
   notFoundComponent: NotFoundEntry,
@@ -190,7 +178,8 @@ function SectionHeading({ kicker, title }: { kicker: string; title: string }) {
 
 function EntryPage() {
   const entry = Route.useLoaderData();
-  const { t } = useLang();
+  const { t, lang } = useLang();
+  const localized = (en: string, pt?: string) => (lang === "pt" && pt?.trim() ? pt : t(en));
   const sections = toc(entry, t);
   const [activeToc, setActiveToc] = useState(sections[0]?.id);
   const [copied, flashCopied] = useFlash(1800);
@@ -293,9 +282,9 @@ function EntryPage() {
               <span className="font-mono text-label-sm text-light-on-surface-variant">{entry.source}</span>
             </div>
 
-            <h1 className="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface text-balance">{t(entry.title)}</h1>
+            <h1 className="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface text-balance">{localized(entry.title, entry.titlePt)}</h1>
 
-            <p className="font-body text-body-lg text-light-on-surface-variant max-w-prose text-pretty">{t(entry.lead ?? entry.excerpt)}</p>
+            <p className="font-body text-body-lg text-light-on-surface-variant max-w-prose text-pretty">{localized(entry.lead ?? entry.excerpt, entry.leadPt)}</p>
 
             {entry.quote ? (
               <blockquote className="my-gutter-sm py-gutter-lg border-y border-light-outline-variant">
@@ -395,7 +384,7 @@ function EntryPage() {
             <section id="key-points" className="scroll-mt-24 flex flex-col gap-gutter-lg pb-gutter-xl border-b border-light-outline-variant">
               <SectionHeading kicker="Summary" title="Key points" />
               <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md md:p-gutter-lg">
-                <p className="font-body text-body-md text-light-on-surface whitespace-pre-line text-pretty">{entry.body}</p>
+                <p className="font-body text-body-md text-light-on-surface whitespace-pre-line text-pretty">{localized(entry.body, entry.bodyPt)}</p>
               </div>
             </section>
           ) : null}

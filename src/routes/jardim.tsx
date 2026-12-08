@@ -2,22 +2,36 @@ import { createFileRoute, Link, type LinkProps } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { CatalogHero, FilterChips } from "@/components/catalog";
 import { Icon, Shell, type CmdConfig } from "@/components/shell";
+import { gardenTopic, listTitle } from "@/lib/catalog";
+import { listPublished } from "@/lib/drafts";
 import { useLang } from "@/lib/i18n";
 import { PAGES, seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/jardim")({
+  loader: () => listPublished(),
   head: () => seoHead(PAGES.jardim),
   component: Jardim,
 });
 
 type Stage = "todos" | "perene" | "cultivo" | "semente";
 
-const STAGES: { key: Stage; label: ReactNode }[] = [
-  { key: "todos", label: "All notes (8)" },
-  { key: "perene", label: <StageLabel icon="eco" text="Core guide" /> },
-  { key: "cultivo", label: <StageLabel icon="spa" text="Growing" /> },
-  { key: "semente", label: <StageLabel icon="lightbulb" text="Seed" /> },
-];
+function AllNotesLabel({ count }: { count: number }) {
+  const { t } = useLang();
+  return (
+    <>
+      {t("All notes")} ({count})
+    </>
+  );
+}
+
+function stageOptions(count: number): { key: Stage; label: ReactNode }[] {
+  return [
+    { key: "todos", label: <AllNotesLabel count={count} /> },
+    { key: "perene", label: <StageLabel icon="eco" text="Core guide" /> },
+    { key: "cultivo", label: <StageLabel icon="spa" text="Growing" /> },
+    { key: "semente", label: <StageLabel icon="lightbulb" text="Seed" /> },
+  ];
+}
 
 const STAGE_META = {
   perene: { icon: "eco", label: "Core guide" },
@@ -26,44 +40,19 @@ const STAGE_META = {
 } as const;
 
 const MATT_ENTRY = { to: "/entries/$slug", params: { slug: "matt-pocock-networkchuck" } } as const;
-const OMARCHY_ENTRY = { to: "/entries/$slug", params: { slug: "agentic-dev-setup-omarchy" } } as const;
 const LAUREN_ENTRY = { to: "/entries/$slug", params: { slug: "lauren-tan-slop-free-agents" } } as const;
-const ANTHROPIC_ENTRY = { to: "/entries/$slug", params: { slug: "anthropic-effective-agents-context" } } as const;
-const CONTEXT_ROT_ENTRY = { to: "/entries/$slug", params: { slug: "context-rot-lost-in-the-middle" } } as const;
 const MITCHELL_ENTRY = { to: "/entries/$slug", params: { slug: "mitchell-hashimoto-ai-adoption" } } as const;
 
-const NOTES: {
+const GARDEN_STAGE = { Perene: "perene", "Em Cultivo": "cultivo", Semente: "semente" } as const;
+
+type GardenNote = {
   stage: Exclude<Stage, "todos">;
   topic: string;
   title: string;
   link: { to: NonNullable<LinkProps["to"]>; params?: Record<string, string>; hash?: string };
-}[] = [
-  { stage: "perene", topic: "Matt Pocock × NetworkChuck", title: "How to really code with AI", link: MATT_ENTRY },
-  {
-    stage: "perene",
-    topic: "Lauren Tan (@poteto)",
-    title: "All code is slop unless your environment stops it",
-    link: LAUREN_ENTRY,
-  },
-  {
-    stage: "perene",
-    topic: "Anthropic Engineering",
-    title: "Building effective agents and engineering their context",
-    link: ANTHROPIC_ENTRY,
-  },
-  {
-    stage: "perene",
-    topic: "Stanford · Chroma Research",
-    title: "Lost in the middle and context rot: why shorter context wins",
-    link: CONTEXT_ROT_ENTRY,
-  },
-  { stage: "cultivo", topic: "Omarchy · Herdr · Multi-Model", title: "Agentic Setup on Omarchy Linux", link: OMARCHY_ENTRY },
-  {
-    stage: "cultivo",
-    topic: "Mitchell Hashimoto",
-    title: "My AI adoption journey: six steps from skeptic to harness engineering",
-    link: MITCHELL_ENTRY,
-  },
+};
+
+const SEED_NOTES: GardenNote[] = [
   {
     stage: "semente",
     topic: "Testing & Review",
@@ -106,8 +95,18 @@ function StageLabel({ icon, text }: { icon: string; text: string }) {
 }
 
 function Jardim() {
+  const catalog = Route.useLoaderData();
   const [stage, setStage] = useState<Stage>("todos");
   const { t } = useLang();
+  const notes: GardenNote[] = [
+    ...catalog.map((entry) => ({
+      stage: GARDEN_STAGE[entry.stage ?? "Semente"] as Exclude<Stage, "todos">,
+      topic: gardenTopic(entry),
+      title: listTitle(entry),
+      link: { to: "/entries/$slug" as const, params: { slug: entry.slug } },
+    })),
+    ...SEED_NOTES,
+  ];
 
   return (
     <Shell active="jardim" cmd={JARDIM_CMD}>
@@ -116,13 +115,13 @@ function Jardim() {
         title="Field Notes"
         lead="Ideas and practical notes organized by how tested they are — from early seeds to core guides proven in real projects."
       >
-        <FilterChips label="Filter by maturity stage" value={stage} onChange={setStage} options={STAGES} />
+        <FilterChips label="Filter by maturity stage" value={stage} onChange={setStage} options={stageOptions(notes.length)} />
       </CatalogHero>
 
       <section className="bg-light-surface-container-low border-b border-light-outline-variant">
         <div className="max-w-[1200px] mx-auto px-gutter-md md:px-gutter-lg py-gutter-xl">
           <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md divide-y divide-light-outline-variant">
-            {NOTES.filter((note) => stage === "todos" || note.stage === stage).map((note) => (
+            {notes.filter((note) => stage === "todos" || note.stage === stage).map((note) => (
               <Link
                 key={note.title}
                 to={note.link.to}
