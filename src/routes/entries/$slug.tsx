@@ -4,6 +4,7 @@ import { Icon, ReadingModeSwitch, Shell, copyText, useFlash, type CmdConfig } fr
 import { STAGE_EN, getEntry, type ArticleBlock, type ArticleSection, type Entry } from "@/lib/entries";
 import { useLang } from "@/lib/i18n";
 import { getPublished } from "@/lib/drafts";
+import { entrySeo } from "@/lib/seo";
 
 export const Route = createFileRoute("/entries/$slug")({
   loader: async ({ params }): Promise<Entry> => {
@@ -23,7 +24,7 @@ export const Route = createFileRoute("/entries/$slug")({
       body: draft.body,
     };
   },
-  head: ({ loaderData }) => ({ meta: loaderData ? [{ title: `${loaderData.title} — howtocodewithai.app` }] : [] }),
+  head: ({ loaderData }) => (loaderData ? entrySeo(loaderData) : {}),
   notFoundComponent: NotFoundEntry,
   component: EntryPage,
 });

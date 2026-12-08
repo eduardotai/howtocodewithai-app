@@ -3,13 +3,14 @@ import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import { READING_MODE_KEY } from "@/components/shell";
 import { LANG_KEY } from "@/lib/i18n";
+import { DEFAULT_DESCRIPTION, SITE_NAME } from "@/lib/seo";
 import appCss from "../styles.css?url";
 
 // Runs before first paint so a saved (or system-dark) reading mode never flashes the light palette.
 // Also picks the language: the saved choice, else Portuguese for pt-* browsers, else English.
 const READING_MODE_SCRIPT = `try{var m=localStorage.getItem(${JSON.stringify(READING_MODE_KEY)});if(m!=="claro"&&m!=="sepia"&&m!=="escuro")m=matchMedia("(prefers-color-scheme: dark)").matches?"escuro":"claro";document.documentElement.dataset.theme=m}catch(e){}try{var l=localStorage.getItem(${JSON.stringify(LANG_KEY)});if(l!=="en"&&l!=="pt")l=/^pt/i.test(navigator.language)?"pt":"en";document.documentElement.dataset.lang=l;document.documentElement.lang=l==="pt"?"pt-BR":"en"}catch(e){}`;
 
-const APP_NAME = "howtocodewithai.app";
+const APP_NAME = SITE_NAME;
 
 // Material Symbols is subset to the icons the site uses: add a name here when you use a new icon (list must stay alphabetical).
 const ICONS =
@@ -21,11 +22,7 @@ export const Route = createRootRoute({
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: APP_NAME },
-      {
-        name: "description",
-        content:
-          "Practical guides and summaries on coding with AI — clear enough for beginners, useful enough for experienced developers.",
-      },
+      { name: "description", content: DEFAULT_DESCRIPTION },
       { name: "theme-color", content: "#FBF9F6" },
     ],
     links: [

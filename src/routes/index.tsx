@@ -4,8 +4,13 @@ import { Icon, Shell, copyText, useFlash, type CmdConfig } from "@/components/sh
 import { useLang } from "@/lib/i18n";
 import { listPublished } from "@/lib/drafts";
 import { STAGE_EN } from "@/lib/entries";
+import { PAGES, seoHead } from "@/lib/seo";
 
-export const Route = createFileRoute("/")({ loader: () => listPublished(), component: Home });
+export const Route = createFileRoute("/")({
+  loader: () => listPublished(),
+  head: () => seoHead(PAGES.home),
+  component: Home,
+});
 
 const STAGE_ICON = { Perene: "eco", "Em Cultivo": "spa", Semente: "lightbulb" } as const;
 

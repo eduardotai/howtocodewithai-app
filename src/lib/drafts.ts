@@ -124,14 +124,16 @@ export const updateDraft = createServerFn({ method: "POST" })
 const PUBLIC_COLUMNS = "slug, format, meta, source, stage, title, lead, body";
 
 // Public reads never take the site down: a DB outage just hides the published drafts.
-export const listPublished = createServerFn({ method: "GET" }).handler(async () => {
+export async function loadPublished(): Promise<PublishedDraft[]> {
   try {
     return await query<PublishedDraft>(`select ${PUBLIC_COLUMNS} from drafts where status = 'aprovado' order by published_at desc limit 50`);
   } catch (error) {
     console.error("[drafts] listPublished failed:", error);
     return [];
   }
-});
+}
+
+export const listPublished = createServerFn({ method: "GET" }).handler(loadPublished);
 
 export const getPublished = createServerFn({ method: "GET" })
   .validator(z.object({ slug: z.string().max(120) }))

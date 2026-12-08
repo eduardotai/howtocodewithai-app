@@ -3,9 +3,10 @@ import { useState } from "react";
 import { CatalogHero, FilterChips } from "@/components/catalog";
 import { Shell, copyText, useFlash, type CmdConfig } from "@/components/shell";
 import { useLang } from "@/lib/i18n";
+import { PAGES, seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/skills")({
-  head: () => ({ meta: [{ title: "Prompts & Skills — howtocodewithai.app" }] }),
+  head: () => seoHead(PAGES.skills),
   component: Skills,
 });
 

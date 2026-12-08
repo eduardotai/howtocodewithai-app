@@ -4,9 +4,10 @@ import { Icon, LanguageButton, Logo, useFlash } from "@/components/shell";
 import { STAGE_EN } from "@/lib/entries";
 import { useLang } from "@/lib/i18n";
 import { adminLogin, adminLogout, createDraft, getAdminData, updateDraft, type Draft, type DraftStatus } from "@/lib/drafts";
+import { PAGES, seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/editorial")({
-  head: () => ({ meta: [{ title: "Editorial Panel — howtocodewithai.app" }, { name: "robots", content: "noindex, nofollow" }] }),
+  head: () => seoHead(PAGES.editorial),
   loader: () => getAdminData(),
   component: Editorial,
 });

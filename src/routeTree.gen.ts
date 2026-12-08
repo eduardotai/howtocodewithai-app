@@ -13,6 +13,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as EditorialRouteImport } from './routes/editorial'
 import { Route as FontesRouteImport } from './routes/fontes'
 import { Route as JardimRouteImport } from './routes/jardim'
+import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SkillsRouteImport } from './routes/skills'
 import { Route as ApiDraftsRouteImport } from './routes/api/drafts'
 import { Route as EntriesSlugRouteImport } from './routes/entries/$slug'
@@ -37,6 +39,16 @@ const JardimRoute = JardimRouteImport.update({
   path: '/jardim',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SkillsRoute = SkillsRouteImport.update({
   id: '/skills',
   path: '/skills',
@@ -58,6 +70,8 @@ export interface FileRoutesByFullPath {
   '/editorial': typeof EditorialRoute
   '/fontes': typeof FontesRoute
   '/jardim': typeof JardimRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/skills': typeof SkillsRoute
   '/api/drafts': typeof ApiDraftsRoute
   '/entries/$slug': typeof EntriesSlugRoute
@@ -67,6 +81,8 @@ export interface FileRoutesByTo {
   '/editorial': typeof EditorialRoute
   '/fontes': typeof FontesRoute
   '/jardim': typeof JardimRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/skills': typeof SkillsRoute
   '/api/drafts': typeof ApiDraftsRoute
   '/entries/$slug': typeof EntriesSlugRoute
@@ -77,6 +93,8 @@ export interface FileRoutesById {
   '/editorial': typeof EditorialRoute
   '/fontes': typeof FontesRoute
   '/jardim': typeof JardimRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/skills': typeof SkillsRoute
   '/api/drafts': typeof ApiDraftsRoute
   '/entries/$slug': typeof EntriesSlugRoute
@@ -88,6 +106,8 @@ export interface FileRouteTypes {
     | '/editorial'
     | '/fontes'
     | '/jardim'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/skills'
     | '/api/drafts'
     | '/entries/$slug'
@@ -97,6 +117,8 @@ export interface FileRouteTypes {
     | '/editorial'
     | '/fontes'
     | '/jardim'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/skills'
     | '/api/drafts'
     | '/entries/$slug'
@@ -106,6 +128,8 @@ export interface FileRouteTypes {
     | '/editorial'
     | '/fontes'
     | '/jardim'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/skills'
     | '/api/drafts'
     | '/entries/$slug'
@@ -116,6 +140,8 @@ export interface RootRouteChildren {
   EditorialRoute: typeof EditorialRoute
   FontesRoute: typeof FontesRoute
   JardimRoute: typeof JardimRoute
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SkillsRoute: typeof SkillsRoute
   ApiDraftsRoute: typeof ApiDraftsRoute
   EntriesSlugRoute: typeof EntriesSlugRoute
@@ -151,6 +177,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JardimRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/skills': {
       id: '/skills'
       path: '/skills'
@@ -180,6 +220,8 @@ const rootRouteChildren: RootRouteChildren = {
   EditorialRoute: EditorialRoute,
   FontesRoute: FontesRoute,
   JardimRoute: JardimRoute,
+  RobotsDottxtRoute: RobotsDottxtRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   SkillsRoute: SkillsRoute,
   ApiDraftsRoute: ApiDraftsRoute,
   EntriesSlugRoute: EntriesSlugRoute,

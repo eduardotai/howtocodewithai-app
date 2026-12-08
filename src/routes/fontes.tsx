@@ -3,9 +3,10 @@ import { useState } from "react";
 import { CatalogHero, FilterChips } from "@/components/catalog";
 import { Icon, Shell, type CmdConfig } from "@/components/shell";
 import { useLang } from "@/lib/i18n";
+import { PAGES, seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/fontes")({
-  head: () => ({ meta: [{ title: "Sources — howtocodewithai.app" }] }),
+  head: () => seoHead(PAGES.fontes),
   component: Fontes,
 });
 
