@@ -9,3 +9,7 @@
 .dev.vars
 .wrangler/
 dist/
+.env
+.env.*
+.dev.vars*
+!.dev.vars.example
