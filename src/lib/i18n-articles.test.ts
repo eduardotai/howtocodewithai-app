@@ -99,6 +99,7 @@ describe("published entries & translations", () => {
       "All notes",
       "All formats (8)",
       "All formats",
+      "All",
       "Podcasts & Talks",
       "KEYNOTE · X · PSTACK",
       "ARTICLES · ANTHROPIC",

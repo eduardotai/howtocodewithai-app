@@ -6,6 +6,7 @@ import { STAGE_EN } from "@/lib/taxonomy";
 import { useLang } from "@/lib/i18n";
 import { adminLogin, adminLogout, createDraft, draftFields, getAdminData, updateDraft } from "@/lib/drafts-admin";
 import type { Draft, DraftStatus } from "@/lib/drafts";
+import { SKILL_CATS, SKILL_FORMAT, isSkillCat, isSkillRow, parseSkillJson } from "@/lib/skills";
 import { PAGES, seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/editorial")({
@@ -26,20 +27,21 @@ const STATUS_LABEL: Record<DraftStatus, string> = {
   recusado: "REJECTED",
 };
 
-const FORMATS = ["Artigo", "Podcast", "Paper", "Vídeo", "Livro", "Thread"];
+const FORMATS = ["Artigo", "Podcast", "Paper", "Vídeo", "Livro", "Thread", SKILL_FORMAT];
 // Formats are stored as typed; these give the Portuguese values an English label to translate from.
-const FORMAT_EN: Record<string, string> = { Artigo: "Article", Vídeo: "Video", Livro: "Book" };
+const FORMAT_EN: Record<string, string> = { Artigo: "Article", Vídeo: "Video", Livro: "Book", Skill: "Skill" };
 
 type Fields = ReturnType<typeof draftFields.parse>;
-const pick = (draft: Draft): Fields =>
-  draftFields.parse({
-    format: draft.format,
+const pick = (draft: Draft): Fields => {
+  const skill = parseSkillJson(draft.content_json);
+  return draftFields.parse({
+    format: isSkillRow(draft) ? SKILL_FORMAT : draft.format,
     meta: draft.meta,
     source: draft.source,
     stage: draft.stage,
-    title: draft.title,
-    lead: draft.lead,
-    body: draft.body,
+    title: draft.title || skill.title || "",
+    lead: draft.lead || skill.body || "",
+    body: draft.body || skill.prompt || "",
     kicker: draft.kicker,
     topic: isTopic(draft.topic) ? draft.topic : "contexto",
     audience: parseAudience(draft.audience),
@@ -51,7 +53,12 @@ const pick = (draft: Draft): Fields =>
     title_pt: draft.title_pt,
     lead_pt: draft.lead_pt,
     body_pt: draft.body_pt,
+    cmd: skill.cmd || "",
+    cat: isSkillCat(skill.cat) ? skill.cat : "planejamento",
+    prompt: skill.prompt || draft.body || "",
+    step: skill.step || "",
   });
+};
 
 const inputBase = "w-full px-gutter-md py-gutter-sm text-light-on-surface rounded border border-light-outline-variant focus:border-light-primary focus:ring-0";
 const labelClass = "font-mono text-label-sm text-light-on-surface-variant";
@@ -230,6 +237,7 @@ function Panel({ drafts }: { drafts: Draft[] }) {
   };
 
   const isLive = selected?.status === "aprovado";
+  const isSkill = Boolean(fields && (fields.format === SKILL_FORMAT || (selected && isSkillRow(selected))));
   const pendingCount = drafts.filter((draft) => draft.status === "pendente").length;
 
   return (
@@ -337,7 +345,16 @@ function Panel({ drafts }: { drafts: Draft[] }) {
                   <span className="px-gutter-sm py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-label-sm">
                     {selected ? t(STATUS_LABEL[selected.status]) : "—"}
                   </span>
-                  {isLive && selected?.slug ? (
+                  {isLive && isSkill ? (
+                    <Link
+                      to="/skills"
+                      target="_blank"
+                      className="inline-flex items-center gap-gutter-xs font-mono text-label-sm text-light-primary hover:text-light-secondary"
+                    >
+                      /skills
+                      <Icon name="north_east" className="text-label-lg" />
+                    </Link>
+                  ) : isLive && selected?.slug ? (
                     <Link
                       to="/entries/$slug"
                       params={{ slug: selected.slug }}
@@ -390,149 +407,229 @@ function Panel({ drafts }: { drafts: Draft[] }) {
                   }}
                   className="p-gutter-lg flex flex-col gap-gutter-lg"
                 >
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
-                    <div className="md:col-span-2 flex flex-col gap-gutter-xs">
-                      <label htmlFor="field-source" className={labelClass}>
-                        {t("ORIGINAL SOURCE (URL / REFERENCE)")}
-                      </label>
-                      <input id="field-source" type="text" {...field("source")} className={`${inputBase} bg-light-surface-container-low font-mono text-mono-md`} />
-                    </div>
-                    <div className="flex flex-col gap-gutter-xs">
-                      <label htmlFor="field-stage" className={labelClass}>
-                        {t("MATURITY STAGE")}
-                      </label>
-                      <select id="field-stage" {...field("stage")} className={`${inputBase} bg-light-surface-container-low font-body text-body-md`}>
-                        {(["Semente", "Em Cultivo", "Perene"] as const).map((stage) => (
-                          <option key={stage} value={stage}>
-                            {t(STAGE_EN[stage])}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
-                    <div className="flex flex-col gap-gutter-xs">
-                      <label htmlFor="field-format" className={labelClass}>
-                        {t("FORMAT")}
-                      </label>
-                      <select id="field-format" {...field("format")} className={`${inputBase} bg-light-surface-container-low font-body text-body-md`}>
-                        {[...new Set([...FORMATS, fields.format])].map((format) => (
-                          <option key={format} value={format}>
-                            {t(FORMAT_EN[format] ?? format)}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="md:col-span-2 flex flex-col gap-gutter-xs">
-                      <label htmlFor="field-meta" className={labelClass}>
-                        {t("SOURCE LINE (E.G. PODCAST · LATENT SPACE · 1H 18M)")}
-                      </label>
-                      <input id="field-meta" type="text" {...field("meta")} className={`${inputBase} bg-light-surface-container-low font-mono text-mono-md`} />
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col gap-gutter-xs">
-                    <label htmlFor="field-title" className={labelClass}>
-                      {t("SUMMARY TITLE")}
-                    </label>
-                    <input id="field-title" type="text" {...field("title")} className={`${inputBase} bg-light-surface-container-lowest font-headline text-headline-md`} />
-                  </div>
-
-                  <div className="flex flex-col gap-gutter-xs">
-                    <label htmlFor="field-lead" className={labelClass}>
-                      {t("SHORT SUMMARY (CARD PREVIEW)")}
-                    </label>
-                    <textarea id="field-lead" rows={2} {...field("lead")} className={`${inputBase} bg-light-surface-container-lowest font-body text-body-md`} />
-                  </div>
-
-                  <div className="flex flex-col gap-gutter-xs">
-                    <label htmlFor="field-body" className={labelClass}>
-                      {t("KEY POINTS (EDITABLE)")}
-                    </label>
-                    <textarea
-                      id="field-body"
-                      rows={9}
-                      {...field("body")}
-                      className={`${inputBase} bg-light-surface-container-low font-mono text-mono-md leading-relaxed`}
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
-                    <div className="flex flex-col gap-gutter-xs">
-                      <label htmlFor="field-kicker" className={labelClass}>
-                        {t("KICKER (E.G. FIELD REPORT)")}
-                      </label>
-                      <input id="field-kicker" type="text" {...field("kicker")} className={`${inputBase} bg-light-surface-container-low font-mono text-mono-md`} />
-                    </div>
-                    <div className="flex flex-col gap-gutter-xs">
-                      <label htmlFor="field-topic" className={labelClass}>
-                        {t("HUB TOPIC")}
-                      </label>
-                      <select id="field-topic" {...field("topic")} className={`${inputBase} bg-light-surface-container-low font-body text-body-md`}>
-                        {TOPICS_LIST.map((item) => (
-                          <option key={item.key} value={item.key}>
-                            {t(item.label)}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="flex flex-col gap-gutter-xs">
-                      <label htmlFor="field-list-kind" className={labelClass}>
-                        {t("HUB LAYOUT")}
-                      </label>
-                      <select id="field-list-kind" {...field("list_kind")} className={`${inputBase} bg-light-surface-container-low font-body text-body-md`}>
-                        <option value="card">{t("Card")}</option>
-                        <option value="featured">{t("Featured")}</option>
-                        <option value="banner">{t("Banner")}</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <fieldset className="flex flex-col gap-gutter-sm">
-                    <legend className={labelClass}>{t("SHOWN TO")}</legend>
-                    <div className="flex flex-wrap gap-gutter-sm">
-                      {AUDIENCE_LIST.map((item) => (
-                        <label key={item.key} className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-on-surface">
-                          <input
-                            type="checkbox"
-                            checked={fields.audience.includes(item.key)}
-                            onChange={() => toggleAudience(item.key)}
-                          />
-                          {t(item.label)}
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-
-                  <details className="border border-light-outline-variant rounded-md">
-                    <summary className="cursor-pointer px-gutter-md py-gutter-sm font-mono text-label-sm text-light-on-surface-variant">
-                      {t("PORTUGUESE (OPTIONAL)")}
-                    </summary>
-                    <div className="px-gutter-md pb-gutter-md flex flex-col gap-gutter-md">
-                      <p className="font-body text-body-md text-light-on-surface-variant">
-                        {t("Leave blank to keep using the built-in English → PT-BR dictionary. Fill these in for new guides that are not in the dictionary yet.")}
-                      </p>
-                      <div className="flex flex-col gap-gutter-xs">
-                        <label htmlFor="field-title-pt" className={labelClass}>
-                          {t("TITLE (PT-BR)")}
-                        </label>
-                        <input id="field-title-pt" type="text" {...field("title_pt")} className={`${inputBase} bg-light-surface-container-lowest font-headline text-headline-md`} />
+                  {isSkill ? (
+                    <>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+                        <div className="flex flex-col gap-gutter-xs">
+                          <label htmlFor="field-format" className={labelClass}>
+                            {t("FORMAT")}
+                          </label>
+                          <select id="field-format" {...field("format")} className={`${inputBase} bg-light-surface-container-low font-body text-body-md`}>
+                            {[...new Set([...FORMATS, fields.format])].map((format) => (
+                              <option key={format} value={format}>
+                                {t(FORMAT_EN[format] ?? format)}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="flex flex-col gap-gutter-xs">
+                          <label htmlFor="field-cmd" className={labelClass}>
+                            {t("COMMAND (E.G. /GRILL-WITH-DOCS)")}
+                          </label>
+                          <input id="field-cmd" type="text" {...field("cmd")} className={`${inputBase} bg-light-surface-container-low font-mono text-mono-md`} />
+                        </div>
+                        <div className="flex flex-col gap-gutter-xs">
+                          <label htmlFor="field-cat" className={labelClass}>
+                            {t("SKILL CATEGORY")}
+                          </label>
+                          <select id="field-cat" {...field("cat")} className={`${inputBase} bg-light-surface-container-low font-body text-body-md`}>
+                            {SKILL_CATS.map((item) => (
+                              <option key={item.key} value={item.key}>
+                                {t(item.label)}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
                       </div>
-                      <div className="flex flex-col gap-gutter-xs">
-                        <label htmlFor="field-lead-pt" className={labelClass}>
-                          {t("SHORT SUMMARY (PT-BR)")}
-                        </label>
-                        <textarea id="field-lead-pt" rows={2} {...field("lead_pt")} className={`${inputBase} bg-light-surface-container-lowest font-body text-body-md`} />
+
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+                        <div className="md:col-span-2 flex flex-col gap-gutter-xs">
+                          <label htmlFor="field-source-skill" className={labelClass}>
+                            {t("ORIGINAL SOURCE (URL / REFERENCE)")}
+                          </label>
+                          <input id="field-source-skill" type="text" {...field("source")} className={`${inputBase} bg-light-surface-container-low font-mono text-mono-md`} />
+                        </div>
+                        <div className="flex flex-col gap-gutter-xs">
+                          <label htmlFor="field-step" className={labelClass}>
+                            {t("STEP LABEL (E.G. STEP 1)")}
+                          </label>
+                          <input id="field-step" type="text" {...field("step")} className={`${inputBase} bg-light-surface-container-low font-mono text-mono-md`} />
+                        </div>
                       </div>
+
                       <div className="flex flex-col gap-gutter-xs">
-                        <label htmlFor="field-body-pt" className={labelClass}>
-                          {t("KEY POINTS (PT-BR)")}
+                        <label htmlFor="field-title" className={labelClass}>
+                          {t("SKILL TITLE")}
                         </label>
-                        <textarea id="field-body-pt" rows={6} {...field("body_pt")} className={`${inputBase} bg-light-surface-container-low font-mono text-mono-md leading-relaxed`} />
+                        <input id="field-title" type="text" {...field("title")} className={`${inputBase} bg-light-surface-container-lowest font-headline text-headline-md`} />
                       </div>
-                    </div>
-                  </details>
+
+                      <div className="flex flex-col gap-gutter-xs">
+                        <label htmlFor="field-lead" className={labelClass}>
+                          {t("SHORT DESCRIPTION")}
+                        </label>
+                        <textarea id="field-lead" rows={2} {...field("lead")} className={`${inputBase} bg-light-surface-container-lowest font-body text-body-md`} />
+                      </div>
+
+                      <div className="flex flex-col gap-gutter-xs">
+                        <label htmlFor="field-prompt" className={labelClass}>
+                          {t("PROMPT (COPYABLE)")}
+                        </label>
+                        <textarea
+                          id="field-prompt"
+                          rows={6}
+                          {...field("prompt")}
+                          className={`${inputBase} bg-light-surface-container-low font-mono text-mono-md leading-relaxed`}
+                        />
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+                        <div className="md:col-span-2 flex flex-col gap-gutter-xs">
+                          <label htmlFor="field-source" className={labelClass}>
+                            {t("ORIGINAL SOURCE (URL / REFERENCE)")}
+                          </label>
+                          <input id="field-source" type="text" {...field("source")} className={`${inputBase} bg-light-surface-container-low font-mono text-mono-md`} />
+                        </div>
+                        <div className="flex flex-col gap-gutter-xs">
+                          <label htmlFor="field-stage" className={labelClass}>
+                            {t("MATURITY STAGE")}
+                          </label>
+                          <select id="field-stage" {...field("stage")} className={`${inputBase} bg-light-surface-container-low font-body text-body-md`}>
+                            {(["Semente", "Em Cultivo", "Perene"] as const).map((stage) => (
+                              <option key={stage} value={stage}>
+                                {t(STAGE_EN[stage])}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+                        <div className="flex flex-col gap-gutter-xs">
+                          <label htmlFor="field-format" className={labelClass}>
+                            {t("FORMAT")}
+                          </label>
+                          <select id="field-format" {...field("format")} className={`${inputBase} bg-light-surface-container-low font-body text-body-md`}>
+                            {[...new Set([...FORMATS, fields.format])].map((format) => (
+                              <option key={format} value={format}>
+                                {t(FORMAT_EN[format] ?? format)}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="md:col-span-2 flex flex-col gap-gutter-xs">
+                          <label htmlFor="field-meta" className={labelClass}>
+                            {t("SOURCE LINE (E.G. PODCAST · LATENT SPACE · 1H 18M)")}
+                          </label>
+                          <input id="field-meta" type="text" {...field("meta")} className={`${inputBase} bg-light-surface-container-low font-mono text-mono-md`} />
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col gap-gutter-xs">
+                        <label htmlFor="field-title" className={labelClass}>
+                          {t("SUMMARY TITLE")}
+                        </label>
+                        <input id="field-title" type="text" {...field("title")} className={`${inputBase} bg-light-surface-container-lowest font-headline text-headline-md`} />
+                      </div>
+
+                      <div className="flex flex-col gap-gutter-xs">
+                        <label htmlFor="field-lead" className={labelClass}>
+                          {t("SHORT SUMMARY (CARD PREVIEW)")}
+                        </label>
+                        <textarea id="field-lead" rows={2} {...field("lead")} className={`${inputBase} bg-light-surface-container-lowest font-body text-body-md`} />
+                      </div>
+
+                      <div className="flex flex-col gap-gutter-xs">
+                        <label htmlFor="field-body" className={labelClass}>
+                          {t("KEY POINTS (EDITABLE)")}
+                        </label>
+                        <textarea
+                          id="field-body"
+                          rows={9}
+                          {...field("body")}
+                          className={`${inputBase} bg-light-surface-container-low font-mono text-mono-md leading-relaxed`}
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+                        <div className="flex flex-col gap-gutter-xs">
+                          <label htmlFor="field-kicker" className={labelClass}>
+                            {t("KICKER (E.G. FIELD REPORT)")}
+                          </label>
+                          <input id="field-kicker" type="text" {...field("kicker")} className={`${inputBase} bg-light-surface-container-low font-mono text-mono-md`} />
+                        </div>
+                        <div className="flex flex-col gap-gutter-xs">
+                          <label htmlFor="field-topic" className={labelClass}>
+                            {t("HUB TOPIC")}
+                          </label>
+                          <select id="field-topic" {...field("topic")} className={`${inputBase} bg-light-surface-container-low font-body text-body-md`}>
+                            {TOPICS_LIST.map((item) => (
+                              <option key={item.key} value={item.key}>
+                                {t(item.label)}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="flex flex-col gap-gutter-xs">
+                          <label htmlFor="field-list-kind" className={labelClass}>
+                            {t("HUB LAYOUT")}
+                          </label>
+                          <select id="field-list-kind" {...field("list_kind")} className={`${inputBase} bg-light-surface-container-low font-body text-body-md`}>
+                            <option value="card">{t("Card")}</option>
+                            <option value="featured">{t("Featured")}</option>
+                            <option value="banner">{t("Banner")}</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <fieldset className="flex flex-col gap-gutter-sm">
+                        <legend className={labelClass}>{t("SHOWN TO")}</legend>
+                        <div className="flex flex-wrap gap-gutter-sm">
+                          {AUDIENCE_LIST.map((item) => (
+                            <label key={item.key} className="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-on-surface">
+                              <input
+                                type="checkbox"
+                                checked={fields.audience.includes(item.key)}
+                                onChange={() => toggleAudience(item.key)}
+                              />
+                              {t(item.label)}
+                            </label>
+                          ))}
+                        </div>
+                      </fieldset>
+
+                      <details className="border border-light-outline-variant rounded-md">
+                        <summary className="cursor-pointer px-gutter-md py-gutter-sm font-mono text-label-sm text-light-on-surface-variant">
+                          {t("PORTUGUESE (OPTIONAL)")}
+                        </summary>
+                        <div className="px-gutter-md pb-gutter-md flex flex-col gap-gutter-md">
+                          <p className="font-body text-body-md text-light-on-surface-variant">
+                            {t("Leave blank to keep using the built-in English → PT-BR dictionary. Fill these in for new guides that are not in the dictionary yet.")}
+                          </p>
+                          <div className="flex flex-col gap-gutter-xs">
+                            <label htmlFor="field-title-pt" className={labelClass}>
+                              {t("TITLE (PT-BR)")}
+                            </label>
+                            <input id="field-title-pt" type="text" {...field("title_pt")} className={`${inputBase} bg-light-surface-container-lowest font-headline text-headline-md`} />
+                          </div>
+                          <div className="flex flex-col gap-gutter-xs">
+                            <label htmlFor="field-lead-pt" className={labelClass}>
+                              {t("SHORT SUMMARY (PT-BR)")}
+                            </label>
+                            <textarea id="field-lead-pt" rows={2} {...field("lead_pt")} className={`${inputBase} bg-light-surface-container-lowest font-body text-body-md`} />
+                          </div>
+                          <div className="flex flex-col gap-gutter-xs">
+                            <label htmlFor="field-body-pt" className={labelClass}>
+                              {t("KEY POINTS (PT-BR)")}
+                            </label>
+                            <textarea id="field-body-pt" rows={6} {...field("body_pt")} className={`${inputBase} bg-light-surface-container-low font-mono text-mono-md leading-relaxed`} />
+                          </div>
+                        </div>
+                      </details>
+                    </>
+                  )}
 
                   <div className="pt-gutter-md border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-gutter-md">
                     <span className="font-mono text-label-sm text-light-on-surface-variant">

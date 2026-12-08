@@ -1,4 +1,5 @@
 import { entries } from "./entries.ts";
+import { isSkillRow } from "./skills.ts";
 import {
   AUDIENCE_LABEL,
   STAGE_EN,
@@ -129,6 +130,7 @@ function overlay(value: string | undefined | null, fallback: string | undefined)
 
 /** Map a D1 drafts row onto the Entry shape the public pages already render. Column values win over content_json so the admin form can edit live copy. */
 export function draftToEntry(row: DraftRow): Entry | null {
+  if (isSkillRow(row)) return null;
   if (!row.slug) return null;
   const parsed = parseContentJson(row.content_json);
   const title = overlay(row.title, parsed.title);
@@ -179,8 +181,9 @@ function byPublishedAtDesc(a: Entry, b: Entry): number {
  */
 export function mergeCatalog(d1Available: boolean, rows: DraftRow[]): Entry[] {
   if (!d1Available) return [...entries];
-  const owned = new Set(rows.map((row) => row.slug).filter((slug): slug is string => Boolean(slug)));
-  const published = rows
+  const articleRows = rows.filter((row) => !isSkillRow(row));
+  const owned = new Set(articleRows.map((row) => row.slug).filter((slug): slug is string => Boolean(slug)));
+  const published = articleRows
     .filter((row) => row.status === "aprovado")
     .map(draftToEntry)
     .filter((entry): entry is Entry => Boolean(entry));
@@ -192,7 +195,7 @@ export function mergeCatalog(d1Available: boolean, rows: DraftRow[]): Entry[] {
 
 export function resolveEntry(d1Available: boolean, rowsForSlug: DraftRow[], slug: string): Entry | undefined {
   if (!d1Available) return entries.find((entry) => entry.slug === slug);
-  const owned = rowsForSlug.filter((row) => row.slug === slug);
+  const owned = rowsForSlug.filter((row) => row.slug === slug && !isSkillRow(row));
   if (owned.length > 0) {
     const published = owned.find((row) => row.status === "aprovado");
     return published ? (draftToEntry(published) ?? undefined) : undefined;

@@ -75,13 +75,15 @@ npx wrangler d1 migrations apply howtocodewithai-preview --remote
 | `0001_drafts.sql` | Original drafts table | Already applied |
 | `0002_catalog_columns.sql` | `ALTER TABLE … ADD COLUMN` (kicker, topic, bilingual fields, `content_json`, …) | Yes — additive, no row updates |
 | `0003_seed_canonical_guides.sql` | `INSERT … SELECT WHERE NOT EXISTS` the 6 live guides as `aprovado` | Yes — never updates existing rows, so the 3 pending drafts stay `pendente` |
+| `0004_seed_canonical_skills.sql` | `INSERT … SELECT WHERE NOT EXISTS` the 6 live `/skills` prompts as `aprovado` (`format = 'Skill'`) | Yes — never updates existing rows |
 
-Apply **0002 then 0003** (one `migrations apply` command runs every pending file in order) after this code is on `main`, **before** relying on admin edits of the original 6. Until 0003 runs, those 6 still render from `entries.ts` with the same URLs.
+Apply pending files (one `migrations apply` command runs them in order) after this code is on `main`. Until 0003/0004 run, the original 6 guides still render from `entries.ts` and the original 6 skills from `src/lib/skills.ts`.
 
-Regenerate 0003 after editing `src/lib/entries.ts`:
+Regenerate 0003 after editing `src/lib/entries.ts`, and 0004 after editing `src/lib/skills.ts`:
 
 ```bash
 node scripts/generate-guide-seed.mjs
+node scripts/generate-skill-seed.mjs
 ```
 
 ## Manifest

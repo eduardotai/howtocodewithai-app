@@ -323,6 +323,7 @@ export const BASE_PT: Record<string, string> = {
   "Copy these six prompts — adapted from the Matt Pocock × NetworkChuck workflow — to plan better, avoid messy code, and catch bugs early.":
     "Copie estes seis prompts — inspirados no método de Matt Pocock × NetworkChuck — para planejar melhor, evitar código bagunçado e pegar erros mais cedo.",
   "Filter prompts by stage": "Filtrar prompts por etapa",
+  "All": "Todos",
   "All (6)": "Todos (6)",
   "Planning": "Planejamento",
   "Building": "Construção",
@@ -432,6 +433,15 @@ export const BASE_PT: Record<string, string> = {
   "ORIGINAL SOURCE (URL / REFERENCE)": "FONTE ORIGINAL (URL / REFERÊNCIA)",
   "MATURITY STAGE": "ESTÁGIO",
   "FORMAT": "FORMATO",
+  "Skill": "Skill",
+  "COMMAND (E.G. /GRILL-WITH-DOCS)": "COMANDO (EX.: /GRILL-WITH-DOCS)",
+  "SKILL CATEGORY": "CATEGORIA DA SKILL",
+  "STEP LABEL (E.G. STEP 1)": "ETAPA (EX.: ETAPA 1)",
+  "SKILL TITLE": "TÍTULO DA SKILL",
+  "SHORT DESCRIPTION": "DESCRIÇÃO CURTA",
+  "PROMPT (COPYABLE)": "PROMPT (COPIÁVEL)",
+  "Add a command (e.g. /grill-with-docs) before publishing.":
+    "Inclua um comando (ex.: /grill-with-docs) antes de publicar.",
   "Article": "Artigo",
   "Video": "Vídeo",
   "Book": "Livro",

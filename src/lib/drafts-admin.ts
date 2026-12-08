@@ -1,6 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { queryDrafts, type Draft } from "@/lib/drafts";
+import {
+  FALLBACK_SKILL_SLUGS,
+  SKILL_FORMAT,
+  isSkillRow,
+  nextSkillContentJson,
+  parseSkillJson,
+  skillSlugFromCmd,
+} from "@/lib/skills";
 import type { Audience, ListKind, Topic } from "@/lib/taxonomy";
 
 export const draftFields = z.object({
@@ -26,6 +34,10 @@ export const draftFields = z.object({
   title_pt: z.string().trim().max(300).default(""),
   lead_pt: z.string().trim().max(2000).default(""),
   body_pt: z.string().max(50_000).default(""),
+  cmd: z.string().trim().max(80).default(""),
+  cat: z.enum(["planejamento", "execucao", "revisao"]).default("planejamento"),
+  prompt: z.string().max(50_000).default(""),
+  step: z.string().trim().max(80).default(""),
 });
 
 async function admin() {
@@ -50,6 +62,7 @@ function emptyDraftExtras() {
     title_pt: "",
     lead_pt: "",
     body_pt: "",
+    content_json: "",
   };
 }
 
@@ -94,17 +107,29 @@ export const updateDraft = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     await admin();
-    const [current] = await queryDrafts<{ slug: string | null }>("select slug from drafts where id = ?", data.id);
+    const [current] = await queryDrafts<{ slug: string | null; format: string; content_json?: string | null }>(
+      "select * from drafts where id = ?",
+      data.id,
+    );
     if (!current) throw new Error("Draft not found.");
     if (data.status === "aprovado" && !data.fields.title) throw new Error("Add a title before publishing.");
+
+    const skill = data.fields.format === SKILL_FORMAT || isSkillRow(current);
+    const format = skill ? SKILL_FORMAT : data.fields.format;
+    const existingSkill = parseSkillJson(current.content_json);
+    const cmd = skill ? data.fields.cmd || existingSkill.cmd || "" : "";
+    if (data.status === "aprovado" && skill && !skillSlugFromCmd(cmd)) {
+      throw new Error("Add a command (e.g. /grill-with-docs) before publishing.");
+    }
 
     // A slug is assigned once, on first approval, so published links never change.
     let slug = current.slug;
     if (!slug && data.status === "aprovado") {
       const { CANONICAL_SLUGS, slugify, uniqueSlug } = await import("@/lib/catalog");
-      const base = slugify(data.fields.title);
+      const base = slugify(skill ? skillSlugFromCmd(cmd) || data.fields.title : data.fields.title);
       const taken = new Set([
         ...CANONICAL_SLUGS,
+        ...FALLBACK_SKILL_SLUGS,
         ...(await queryDrafts<{ slug: string }>("select slug from drafts where slug is not null")).map((row) => row.slug),
       ]);
       slug = uniqueSlug(base, taken);
@@ -112,8 +137,10 @@ export const updateDraft = createServerFn({ method: "POST" })
 
     const f = data.fields;
     const now = new Date().toISOString();
-    // Original columns (0001) — always present. content_json is intentionally
-    // not written here so approving/editing in the form cannot wipe a seeded article.
+    const prompt = skill ? f.prompt || f.body : f.body;
+    // Original columns (0001) — always present. content_json is not written for
+    // articles so approving cannot wipe a seeded guide. Skills merge into
+    // content_json below, keeping cmd/cat/prompt/step when the form omits them.
     await queryDrafts(
       `update drafts set
         format = ?1, meta = ?2, source = ?3, stage = ?4, title = ?5, lead = ?6, body = ?7,
@@ -122,13 +149,13 @@ export const updateDraft = createServerFn({ method: "POST" })
         published_at = case when coalesce(?8, status) = 'aprovado' then coalesce(published_at, ?10) else published_at end,
         updated_at = ?10
       where id = ?11`,
-      f.format,
+      format,
       f.meta,
       f.source,
       f.stage,
       f.title,
       f.lead,
-      f.body,
+      prompt,
       data.status ?? null,
       slug,
       now,
@@ -155,6 +182,14 @@ export const updateDraft = createServerFn({ method: "POST" })
         now,
         data.id,
       );
+      if (skill) {
+        await queryDrafts(
+          `update drafts set content_json = ?1, updated_at = ?2 where id = ?3`,
+          nextSkillContentJson(current.content_json, { ...f, cmd, prompt }),
+          now,
+          data.id,
+        );
+      }
     } catch (error) {
       console.error("[drafts] catalog columns not applied yet; saved core fields only:", error);
     }

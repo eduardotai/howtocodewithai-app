@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { DraftRow } from "@/lib/catalog";
+import type { Skill } from "@/lib/skills";
 import type { Entry, ListKind, Stage, Topic } from "@/lib/taxonomy";
 
 export type DraftStatus = "pendente" | "aprovado" | "recusado";
@@ -25,6 +26,7 @@ export type Draft = {
   title_pt: string;
   lead_pt: string;
   body_pt: string;
+  content_json: string;
 };
 export type PublishedDraft = Omit<Draft, "id" | "status"> & { slug: string };
 
@@ -71,7 +73,16 @@ export async function loadPublished(): Promise<Entry[]> {
   return loadCatalog();
 }
 
+export async function loadSkills(): Promise<Skill[]> {
+  const { mergeSkills } = await import("@/lib/skills");
+  const result = await loadDraftRows();
+  if (!result.ok) return mergeSkills(false, []);
+  return mergeSkills(true, result.rows);
+}
+
 export const listPublished = createServerFn({ method: "GET" }).handler(loadCatalog);
+
+export const listPublishedSkills = createServerFn({ method: "GET" }).handler(loadSkills);
 
 export const getPublished = createServerFn({ method: "GET" })
   .validator((data: unknown) => {

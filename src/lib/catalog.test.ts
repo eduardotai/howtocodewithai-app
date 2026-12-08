@@ -10,6 +10,7 @@ import {
   resolveEntry,
   type DraftRow,
 } from "./catalog.ts";
+import { FALLBACK_SKILLS } from "./skills.ts";
 
 const matt = entries.find((entry) => entry.slug === "matt-pocock-networkchuck");
 assert.ok(matt);
@@ -176,6 +177,24 @@ describe("resolveEntry", () => {
       "matt-pocock-networkchuck",
     );
     assert.equal(entry, undefined);
+  });
+
+  it("does not publish an approved skill as a hub article", () => {
+    const grill = FALLBACK_SKILLS[0];
+    const skillRow = row({
+      slug: "grill-with-docs",
+      format: "Skill",
+      title: grill.title,
+      status: "aprovado",
+      content_json: JSON.stringify({ kind: "skill", ...grill }),
+    });
+    assert.equal(draftToEntry(skillRow), null);
+    const catalog = mergeCatalog(true, [skillRow]);
+    assert.equal(
+      catalog.some((entry) => entry.slug === "grill-with-docs"),
+      false,
+    );
+    assert.equal(resolveEntry(true, [skillRow], "grill-with-docs"), undefined);
   });
 
   it("prefers the approved D1 row, including edited title", () => {
