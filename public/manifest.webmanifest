@@ -1,0 +1,32 @@
+{
+  "name": "HowToCodeWithAI",
+  "short_name": "HowToCodeWithAI",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "browser",
+  "lang": "en",
+  "description": "Practical guides and summaries on coding with AI — clear enough for beginners, useful enough for experienced developers.",
+  "background_color": "#FBF9F6",
+  "theme_color": "#FBF9F6",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

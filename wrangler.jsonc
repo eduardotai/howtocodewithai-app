@@ -14,6 +14,14 @@
       "migrations_dir": "migrations-d1"
     }
   ],
+  // Apex is already live. Include it here so listing www does not replace dashboard
+  // routes and unbind the production hostname. www currently has no DNS (NXDOMAIN);
+  // `custom_domain` asks Wrangler/Workers Builds to create the record and cert.
+  // src/start.ts 301s www → https://howtocodewithai.app (path + query preserved).
+  "routes": [
+    { "pattern": "howtocodewithai.app", "custom_domain": true },
+    { "pattern": "www.howtocodewithai.app", "custom_domain": true }
+  ],
   // Branch/PR previews use their own database so they never touch published content.
   "previews": {
     "d1_databases": [

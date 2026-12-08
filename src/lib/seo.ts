@@ -1,10 +1,9 @@
 /**
  * Server-rendered SEO / share tags for HowToCodeWithAI.
  *
- * Why this lives in route `head()` instead of server/middleware/grok-pwa.ts:
- * that middleware is Nitro/h3 (Vercel path). This app's vite.config.ts uses
- * @cloudflare/vite-plugin, so the Worker never loads it. TanStack Start's
- * `head()` is serialized into the SSR HTML that crawlers and social bots see.
+ * Why this lives in route `head()` instead of Grok/Nitro PWA middleware:
+ * that path never ran on Cloudflare Workers. TanStack Start's `head()` is
+ * serialized into the SSR HTML that crawlers and social bots see.
  *
  * Language: EN/PT-BR is a client-only toggle (localStorage + <html data-lang>).
  * SSR always renders English (`useLang` server snapshot is "en"). There is no
