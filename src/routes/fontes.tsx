@@ -4,7 +4,7 @@ import { CatalogHero, FilterChips } from "@/components/catalog";
 import { Icon, Shell, type CmdConfig } from "@/components/shell";
 import { listPublished } from "@/lib/drafts";
 import { useLang } from "@/lib/i18n";
-import type { Entry } from "@/lib/entries";
+import type { Entry } from "@/lib/taxonomy";
 import { PAGES, seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/fontes")({

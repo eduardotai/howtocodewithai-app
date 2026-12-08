@@ -2,9 +2,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Icon, Shell, copyText, useFlash, type CmdConfig } from "@/components/shell";
 import { useLang } from "@/lib/i18n";
-import { listTitle, listExcerpt, matchesFilters, readingLabel, themeLabel, whoLabel } from "@/lib/catalog";
+import { listTitle, listExcerpt, matchesFilters, readingLabel, themeLabel, whoLabel } from "@/lib/catalog-view";
 import { listPublished } from "@/lib/drafts";
-import { STAGE_EN, type Entry } from "@/lib/entries";
+import { STAGE_EN, type Entry } from "@/lib/taxonomy";
 import { PAGES, seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({

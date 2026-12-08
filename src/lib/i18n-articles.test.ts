@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { entries, getEntry } from "./entries.ts";
 import { ARTICLE_PT } from "./i18n-articles.ts";
-import { BASE_PT } from "./i18n.ts";
+import { BASE_PT, registerPt, translatePt } from "./i18n.ts";
 
 /** Every string of the entry that goes through t() in the renderer (code blocks excluded on purpose). */
 function translatableStrings(slug: string): string[] {
@@ -115,5 +115,14 @@ describe("published entries & translations", () => {
     ]) {
       assert.ok(has(text), `missing PT for: ${text}`);
     }
+  });
+});
+
+describe("registerPt", () => {
+  it("keeps BASE_PT winning over article dictionaries", () => {
+    registerPt(ARTICLE_PT);
+    assert.equal(translatePt("Copied!"), "Copiado!");
+    assert.equal(translatePt("The Starting Point"), "O Ponto de Partida");
+    assert.equal(translatePt("no such string"), "no such string");
   });
 });

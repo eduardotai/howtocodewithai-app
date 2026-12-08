@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import type { z } from "zod";
-import type { draftFields } from "@/lib/drafts";
+import type { draftFields } from "@/lib/drafts-admin";
 
 // Cloudflare D1 binding "DB" (wrangler.jsonc). SQL here is SQLite.
 export async function query<T>(sql: string, ...params: unknown[]) {

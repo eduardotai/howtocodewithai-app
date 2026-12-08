@@ -164,7 +164,20 @@ export default defineConfig(() => ({
     // Dev-only /__app-env, read by scripts/check-auth-invariant.mjs.
     appEnvPlugin(),
     tailwindcss(),
-    tanstackStart(),
+    tanstackStart({
+      router: {
+        codeSplittingOptions: {
+          // Loaders stay with their page so entries.ts, article copy, and
+          // /editorial drafts are not in the shared first-load chunk.
+          // Grouping with `component` avoids an extra hop for a standalone loader.
+          defaultBehavior: [
+            ["loader", "component"],
+            ["errorComponent"],
+            ["notFoundComponent"],
+          ],
+        },
+      },
+    }),
     viteReact(),
   ],
 }));

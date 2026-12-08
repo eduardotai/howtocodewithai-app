@@ -2,7 +2,7 @@ import { createFileRoute, Link, type LinkProps } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { CatalogHero, FilterChips } from "@/components/catalog";
 import { Icon, Shell, type CmdConfig } from "@/components/shell";
-import { gardenTopic, listTitle } from "@/lib/catalog";
+import { gardenTopic, listTitle } from "@/lib/catalog-view";
 import { listPublished } from "@/lib/drafts";
 import { useLang } from "@/lib/i18n";
 import { PAGES, seoHead } from "@/lib/seo";

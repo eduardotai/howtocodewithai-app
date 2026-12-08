@@ -1,10 +1,9 @@
 import { useSyncExternalStore } from "react";
-import { ARTICLE_PT } from "./i18n-articles.ts";
+import { LANG_KEY } from "./prefs.ts";
 
 export type Lang = "en" | "pt";
 
-// Same key the pre-paint script in __root.tsx reads.
-export const LANG_KEY = "lang";
+export { LANG_KEY };
 
 // English is the source text in the components; this maps it to Portuguese. A missing key falls back to English.
 export const BASE_PT: Record<string, string> = {
@@ -464,8 +463,26 @@ export const BASE_PT: Record<string, string> = {
   "Not authorized.": "Não autorizado.",
 };
 
-// Base keys win over article keys when both define the same English text.
-const PT: Record<string, string> = { ...ARTICLE_PT, ...BASE_PT };
+// Long-form article dictionaries are registered by the entry route so hub pages
+// don't download ~90 KB of Portuguese article copy. Base keys still win.
+const extraPt: Record<string, string>[] = [];
+const extraPtSeen = new WeakSet<object>();
+
+export function registerPt(dict: Record<string, string>) {
+  if (extraPtSeen.has(dict)) return;
+  extraPtSeen.add(dict);
+  extraPt.push(dict);
+}
+
+export function translatePt(text: string): string {
+  const base = BASE_PT[text];
+  if (base !== undefined) return base;
+  for (const dict of extraPt) {
+    const value = dict[text];
+    if (value !== undefined) return value;
+  }
+  return text;
+}
 
 function subscribe(onChange: () => void) {
   const observer = new MutationObserver(onChange);
@@ -487,6 +504,6 @@ export function useLang() {
       localStorage.setItem(LANG_KEY, next);
     } catch {}
   };
-  const t = (text: string) => (lang === "pt" ? (PT[text] ?? text) : text);
+  const t = (text: string) => (lang === "pt" ? translatePt(text) : text);
   return { lang, setLang, t };
 }

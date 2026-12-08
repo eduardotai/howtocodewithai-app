@@ -15,7 +15,6 @@
  * We do not emit hreflang="pt-BR" pointing at the same URL — Google requires
  * unique URLs per language version.
  */
-
 export const SITE_ORIGIN = "https://howtocodewithai.app";
 export const SITE_NAME = "HowToCodeWithAI";
 export const OG_IMAGE = `${SITE_ORIGIN}/og.jpg`;
@@ -117,12 +116,16 @@ export function entrySeo(entry: { slug: string; title: string; excerpt: string }
 const STATIC_PUBLIC_PATHS = ["/", "/fontes", "/skills", "/jardim"] as const;
 
 /** Public URLs for sitemap.xml. `slugs` is the live catalog (D1 approved + bundled fallback). */
-export function publicSitemapPaths(slugs: string[]): string[] {
-  const unique = [...new Set(slugs.map((slug) => slug.trim()).filter(Boolean))].sort();
-  return [...STATIC_PUBLIC_PATHS, ...unique.map((slug) => `/entries/${slug}`)];
+export function publicSitemapPaths(slugs: Iterable<string> = []): string[] {
+  const unique = new Set<string>();
+  for (const slug of slugs) {
+    const trimmed = slug.trim();
+    if (trimmed) unique.add(trimmed);
+  }
+  return [...STATIC_PUBLIC_PATHS, ...[...unique].sort().map((slug) => `/entries/${slug}`)];
 }
 
-export function sitemapXml(paths: string[] = publicSitemapPaths([])): string {
+export function sitemapXml(paths: string[]): string {
   const urls = paths
     .map((path) => `  <url>\n    <loc>${escapeXml(canonicalUrl(path))}</loc>\n  </url>`)
     .join("\n");

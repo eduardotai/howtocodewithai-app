@@ -2,18 +2,10 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Icon, LanguageButton, Logo, useFlash } from "@/components/shell";
 import { AUDIENCE_LIST, TOPICS_LIST, isListKind, isTopic, parseAudience } from "@/lib/catalog";
-import { STAGE_EN } from "@/lib/entries";
+import { STAGE_EN } from "@/lib/taxonomy";
 import { useLang } from "@/lib/i18n";
-import {
-  adminLogin,
-  adminLogout,
-  createDraft,
-  draftFields,
-  getAdminData,
-  updateDraft,
-  type Draft,
-  type DraftStatus,
-} from "@/lib/drafts";
+import { adminLogin, adminLogout, createDraft, draftFields, getAdminData, updateDraft } from "@/lib/drafts-admin";
+import type { Draft, DraftStatus } from "@/lib/drafts";
 import { PAGES, seoHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/editorial")({

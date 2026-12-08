@@ -1,8 +1,9 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 import { Icon, ReadingModeSwitch, Shell, copyText, useFlash, type CmdConfig } from "@/components/shell";
-import { STAGE_EN, type ArticleBlock, type ArticleSection, type Entry } from "@/lib/entries";
-import { useLang } from "@/lib/i18n";
+import { ARTICLE_PT } from "@/lib/i18n-articles";
+import { registerPt, useLang } from "@/lib/i18n";
+import { STAGE_EN, type ArticleBlock, type ArticleSection, type Entry } from "@/lib/taxonomy";
 import { getPublished } from "@/lib/drafts";
 import { entrySeo } from "@/lib/seo";
 
@@ -177,6 +178,7 @@ function SectionHeading({ kicker, title }: { kicker: string; title: string }) {
 }
 
 function EntryPage() {
+  registerPt(ARTICLE_PT);
   const entry = Route.useLoaderData();
   const { t, lang } = useLang();
   const localized = (en: string, pt?: string) => (lang === "pt" && pt?.trim() ? pt : t(en));

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { useLang } from "@/lib/i18n";
+import { READING_MODE_KEY } from "@/lib/prefs";
 
 export function Icon({ name, className = "" }: { name: string; className?: string }) {
   return (
@@ -47,8 +48,7 @@ export const READING_MODES: { key: ReadingMode; label: string; icon: string }[] 
   { key: "escuro", label: "Dark", icon: "dark_mode" },
 ];
 
-// Same key the pre-paint script in __root.tsx reads.
-export const READING_MODE_KEY = "reading-mode";
+export { READING_MODE_KEY };
 
 function subscribeMode(onChange: () => void) {
   const observer = new MutationObserver(onChange);

@@ -1,8 +1,7 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
-import { READING_MODE_KEY } from "@/components/shell";
-import { LANG_KEY } from "@/lib/i18n";
+import { LANG_KEY, READING_MODE_KEY } from "@/lib/prefs";
 import { DEFAULT_DESCRIPTION, SITE_NAME } from "@/lib/seo";
 import appCss from "../styles.css?url";
 
