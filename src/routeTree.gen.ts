@@ -17,6 +17,7 @@ import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SkillsRouteImport } from './routes/skills'
 import { Route as ApiDraftsRouteImport } from './routes/api/drafts'
+import { Route as ApiSubscribeRouteImport } from './routes/api/subscribe'
 import { Route as EntriesSlugRouteImport } from './routes/entries/$slug'
 
 const IndexRoute = IndexRouteImport.update({
@@ -59,6 +60,11 @@ const ApiDraftsRoute = ApiDraftsRouteImport.update({
   path: '/api/drafts',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSubscribeRoute = ApiSubscribeRouteImport.update({
+  id: '/api/subscribe',
+  path: '/api/subscribe',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EntriesSlugRoute = EntriesSlugRouteImport.update({
   id: '/entries/$slug',
   path: '/entries/$slug',
@@ -74,6 +80,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/skills': typeof SkillsRoute
   '/api/drafts': typeof ApiDraftsRoute
+  '/api/subscribe': typeof ApiSubscribeRoute
   '/entries/$slug': typeof EntriesSlugRoute
 }
 export interface FileRoutesByTo {
@@ -85,6 +92,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/skills': typeof SkillsRoute
   '/api/drafts': typeof ApiDraftsRoute
+  '/api/subscribe': typeof ApiSubscribeRoute
   '/entries/$slug': typeof EntriesSlugRoute
 }
 export interface FileRoutesById {
@@ -97,6 +105,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/skills': typeof SkillsRoute
   '/api/drafts': typeof ApiDraftsRoute
+  '/api/subscribe': typeof ApiSubscribeRoute
   '/entries/$slug': typeof EntriesSlugRoute
 }
 export interface FileRouteTypes {
@@ -110,6 +119,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/skills'
     | '/api/drafts'
+    | '/api/subscribe'
     | '/entries/$slug'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -121,6 +131,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/skills'
     | '/api/drafts'
+    | '/api/subscribe'
     | '/entries/$slug'
   id:
     | '__root__'
@@ -132,6 +143,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/skills'
     | '/api/drafts'
+    | '/api/subscribe'
     | '/entries/$slug'
   fileRoutesById: FileRoutesById
 }
@@ -144,6 +156,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SkillsRoute: typeof SkillsRoute
   ApiDraftsRoute: typeof ApiDraftsRoute
+  ApiSubscribeRoute: typeof ApiSubscribeRoute
   EntriesSlugRoute: typeof EntriesSlugRoute
 }
 
@@ -205,6 +218,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiDraftsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/subscribe': {
+      id: '/api/subscribe'
+      path: '/api/subscribe'
+      fullPath: '/api/subscribe'
+      preLoaderRoute: typeof ApiSubscribeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/entries/$slug': {
       id: '/entries/$slug'
       path: '/entries/$slug'
@@ -224,6 +244,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SkillsRoute: SkillsRoute,
   ApiDraftsRoute: ApiDraftsRoute,
+  ApiSubscribeRoute: ApiSubscribeRoute,
   EntriesSlugRoute: EntriesSlugRoute,
 }
 export const routeTree = rootRouteImport

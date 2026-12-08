@@ -293,15 +293,82 @@ function SiteHeader({ active, onSearch }: { active?: NavKey; onSearch: () => voi
   );
 }
 
-function SiteFooter({ bordered, tagline }: { bordered?: boolean; tagline: string }) {
+function NewsletterForm() {
+  const { t, lang } = useLang();
   const [done, flash] = useFlash(2400);
-  const { t } = useLang();
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    // shortcut: no newsletter provider is wired yet; the form only confirms visually, as in the Stitch mock.
-    flash(t("Subscribed ✓"));
-    event.currentTarget.reset();
+    if (busy) return;
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const email = String(data.get("email") ?? "");
+    const website = String(data.get("website") ?? "");
+    setError(null);
+    setBusy(true);
+    try {
+      const response = await fetch("/api/subscribe", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email, lang, website }),
+      });
+      const body = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      if (body?.ok) {
+        flash(t("Subscribed ✓"));
+        form.reset();
+        return;
+      }
+      setError(t(body?.error === "invalid" ? "Enter a valid email." : "Couldn't subscribe. Try again in a moment."));
+    } catch {
+      setError(t("Couldn't subscribe. Try again in a moment."));
+    } finally {
+      setBusy(false);
+    }
   };
+
+  return (
+    <form onSubmit={onSubmit} className="flex flex-col gap-gutter-sm w-full md:w-auto" aria-busy={busy || undefined}>
+      <div className="flex flex-wrap items-center gap-gutter-sm">
+        <label htmlFor="newsletter-email" className="sr-only">
+          {t("Your best email")}
+        </label>
+        <input
+          id="newsletter-email"
+          name="email"
+          type="email"
+          required
+          autoComplete="email"
+          disabled={busy}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? "newsletter-error" : undefined}
+          placeholder={t("you@email.com")}
+          className="flex-1 md:w-64 px-gutter-md py-gutter-sm bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-on-surface-variant rounded border border-light-outline-variant focus:border-light-primary focus:ring-0 font-body text-body-md disabled:opacity-60"
+        />
+        <div aria-hidden="true" className="sr-only">
+          <label htmlFor="newsletter-website">Company</label>
+          <input id="newsletter-website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+        </div>
+        <button
+          type="submit"
+          disabled={busy}
+          className="inline-flex items-center justify-center px-gutter-md py-gutter-sm bg-light-primary text-light-on-primary rounded border border-light-primary hover:bg-light-primary-container transition-colors duration-state-change disabled:opacity-60"
+        >
+          <span className="font-label text-label-lg">{done ?? (busy ? t("Subscribing…") : t("Subscribe"))}</span>
+        </button>
+      </div>
+      {error ? (
+        <p id="newsletter-error" role="alert" className="font-mono text-label-sm text-light-error">
+          {error}
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
+function SiteFooter({ bordered, tagline }: { bordered?: boolean; tagline: string }) {
+  const { t } = useLang();
 
   return (
     <footer className={`bg-light-surface ${bordered ? "border-t border-light-outline-variant" : ""}`}>
@@ -310,25 +377,7 @@ function SiteFooter({ bordered, tagline }: { bordered?: boolean; tagline: string
           <span className="font-headline text-title-lg text-light-on-surface">howtocodewithai.app</span>
           <p className="font-body text-body-md text-light-on-surface-variant">{t(tagline)}</p>
         </div>
-
-        <form onSubmit={onSubmit} className="flex flex-wrap items-center gap-gutter-sm w-full md:w-auto">
-          <label htmlFor="newsletter-email" className="sr-only">
-            {t("Your best email")}
-          </label>
-          <input
-            id="newsletter-email"
-            type="email"
-            required
-            placeholder={t("you@email.com")}
-            className="flex-1 md:w-64 px-gutter-md py-gutter-sm bg-light-surface-container-lowest text-light-on-surface placeholder:text-light-on-surface-variant rounded border border-light-outline-variant focus:border-light-primary focus:ring-0 font-body text-body-md"
-          />
-          <button
-            type="submit"
-            className="inline-flex items-center justify-center px-gutter-md py-gutter-sm bg-light-primary text-light-on-primary rounded border border-light-primary hover:bg-light-primary-container transition-colors duration-state-change"
-          >
-            <span className="font-label text-label-lg">{done ?? t("Subscribe")}</span>
-          </button>
-        </form>
+        <NewsletterForm />
       </div>
     </footer>
   );
